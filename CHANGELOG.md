@@ -4,6 +4,31 @@ All notable changes to ManuMint are documented here. Format loosely follows Keep
 
 ## [Unreleased]
 
+### Added — Day 8 (Author Review & Minimal-Intervention Validation)
+- `manumint.review` package: `ReviewSession`, `ReviewItem`, `ReviewSummary`,
+  `RewriteAssessment`, `RewriteFlag`, and `assess_suggestion`.
+- Word-level before/after diff rendering; immutable per-suggestion accept/reject decisions.
+- `accepted_document()` applies only accepted suggestions to a fresh document copy; the source
+  object and original DOCX are never mutated.
+- Minimal-intervention flags for broad rewrites, added content, removed content, and
+  sentence-structure changes.
+- `export_accepted()` reuses the preservation-aware DOCX exporter.
+- `scripts/review.py`: non-interactive or interactive review, optional guideline checklist,
+  and accepted-only export.
+- Tests: decision flow, original preservation, diff markers, rewrite thresholds, DOCX export.
+
+### Added — Day 7 (Journal Compliance Agent)
+- `manumint.compliance` package: `Requirement`, `ChecklistItem`, `ComplianceReport`,
+  guideline ingestion, conservative parser, and checklist evaluation.
+- Local `.txt`/`.md`/`.docx` guideline ingestion; no network or journal-name inference.
+- Explicit checks for abstract presence/limit/structure, headings, keyword counts,
+  American/British spelling variants, numbered vs author-year references, and word limits.
+- Unclassified requirement-like statements are retained as `UNKNOWN`/unverifiable rather than
+  guessed or auto-applied; every row carries its guideline source.
+- `manumint.agents.compliance.ComplianceAgent` and `EditingResult.compliance` attachment.
+- `scripts/compliance_check.py`: read-only checklist/report with failure exit status.
+- Tests: parser extraction, unknown handling, checklist pass/fail cases, DOCX guideline input.
+
 ### Added — Day 6 (Scientific Integrity & Consistency)
 - `manumint.integrity` package: `IntegrityIssue`, `IntegrityReport`, `Severity`,
   `IssueCode`, `check_change`, `check_document`, and `IntegrityChecker`.

@@ -12,8 +12,9 @@ DOCX -> [Ingestion & Preservation] -> Document Model (structured)
           -> Optional Local Model Agent (loopback-only)
           -> User-supplied Journal Language Agent
           -> Integrity & Consistency Checks (per suggestion + document)
-     -> Suggestion Set (with provenance + diffs + integrity report)
-     -> [Review & Apply Gate]  (accept/reject, minimal-intervention validation)
+          -> Optional Guideline Parser -> Compliance Agent (checklist only)
+     -> Suggestion Set (with provenance + diffs + integrity + compliance report)
+     -> [Review & Apply Gate]  (diff, accept/reject, minimal-intervention validation)
      -> [Reconstruction & Export] -> DOCX (original preserved, backup kept)
      -> [Reporting & Audit Log]
 ```
@@ -45,20 +46,30 @@ DOCX -> [Ingestion & Preservation] -> Document Model (structured)
      agreement, and capitalization rules (implemented, Day 3).
    - `polishing`: conservative clarity/concision suggestions (implemented, Day 4).
    - `journal`: user-supplied preferred terminology only; no invented requirements
-     (implemented, Day 4; guideline parsing in Day 7).
+     (implemented, Day 4).
    - `local_model`: optional local generation agent with graceful degradation (Day 5).
-   - Agents emit **suggestions**, not silent mutations.
+   - `compliance`: guideline-derived checklist only; never rewrites or invents rules (Day 7).
+   - Agents emit **suggestions** or read-only reports, not silent mutations.
 
 5. **Integrity Layer (`manumint.integrity`)**
    - Blocks suggestions that change numbers, units, statistics, or citations.
    - Flags negation/direction/modality/quantity/causal/significance changes.
    - Checks abbreviation and terminology consistency; figure/table label references.
-   - Implemented in Day 6; export gating is wired in later review/export phases.
+   - Implemented in Day 6; review/export consumes its blocking report.
 
-6. **Review Layer (`manumint.ui`)**
-   - Local review interface: diff highlighting, per-suggestion accept/reject, minimal-intervention validation.
+6. **Compliance Layer (`manumint.compliance`)**
+   - Reads local `.txt`/`.md`/`.docx` guidelines; extracts only explicit requirements.
+   - Generates traceable checklists for abstract, headings, keywords, spelling, references,
+     and word limits; unclassified requirements remain `UNKNOWN`/unverifiable.
+   - No requirement is inferred from the journal name or general domain knowledge.
 
-7. **Utils (`manumint.utils`)**
+7. **Review Layer (`manumint.review`)**
+   - Word-level diff highlighting; per-suggestion accept/reject decisions.
+   - Immutable decisions and a fresh accepted document; the source is never mutated.
+   - Minimal-intervention validator flags broad rewrites, added/removed content, and
+     sentence-structure changes. `scripts/review.py` exports accepted edits.
+
+8. **Utils (`manumint.utils`)**
    - Logging, text diffing, validation helpers, safe path handling.
 
 ## Agent Responsibilities
@@ -68,8 +79,10 @@ DOCX -> [Ingestion & Preservation] -> Document Model (structured)
 | Polishing | paragraph text | clarity/concision suggestions | change meaning/tone/voice; add claims |
 | Local model | paragraph text + local runtime | reviewable revision or skip | use remote/paid services; invent claims |
 | Journal language | text + user terms | terminology suggestions | invent requirements |
+| Compliance | document + supplied guidelines | traceable checklist | invent/assume journal rules; rewrite text |
 | Integrity | original + proposed + document | pass/flag/block decisions | allow numeric/unit/stat/citation changes |
-| Orchestrator | document + config | ordered suggestion set + integrity report | bypass integrity gate |
+| Review session | suggestions + decisions | accepted document + rewrite flags | mutate the source; apply rejected edits |
+| Orchestrator | document + config | ordered suggestion set + reports | bypass integrity gate |
 
 ## Data Flow & Invariants
 - **Invariant 1:** Original document bytes are backed up before any edit.
@@ -78,7 +91,11 @@ DOCX -> [Ingestion & Preservation] -> Document Model (structured)
   violations prevent unsafe suggestions from being offered.
 - **Invariant 4:** No outbound network access for manuscript content; local inference is
   loopback-only and rejects remote hosts, credentials, and network helpers.
-- **Invariant 5:** Reconstruction preserves structure; unmatched/unsafe edits are rejected.
+- **Invariant 5:** Compliance checklist rows trace back to explicit user-supplied guideline
+  statements; unparseable requirements are surfaced, never invented or auto-applied.
+- **Invariant 6:** Review decisions are explicit; only accepted suggestions enter the fresh
+  accepted document, and the original source remains byte-for-byte untouched.
+- **Invariant 7:** Reconstruction preserves structure; unmatched/unsafe edits are rejected.
 
 ## Offline & Privacy Design
 - Local libraries and local model runtimes only (Ollama or llama.cpp-style commands).
@@ -87,11 +104,12 @@ DOCX -> [Ingestion & Preservation] -> Document Model (structured)
 - The runtime guard enforces loopback endpoints and rejects network helper executables.
 
 ## Test Strategy
-- **Unit tests:** config/models/agents/IO helpers/inference guards/integrity checks.
-- **Integration tests:** pipeline ordering, local-model degradation, integrity gating.
+- **Unit tests:** config/models/agents/IO helpers/inference guards/integrity/compliance/review.
+- **Integration tests:** pipeline ordering, local-model degradation, integrity gating,
+  guideline checklist attachment, accept/reject export.
 - **Mocked local inference:** fake runtimes keep the suite fully offline.
-- **Regression fixtures:** synthetic manuscripts + expected suggestions/metrics.
-- **E2E:** synthetic DOCX round-trip and offline pipeline run.
+- **Regression fixtures:** synthetic manuscripts, guidelines, and expected suggestions/metrics.
+- **E2E:** synthetic DOCX round-trip, offline pipeline run, and source-preserving accepted export.
 
 ## Non-Goals (for now)
 - Cloud services, paid models, telemetry, or automatic paid fallbacks.

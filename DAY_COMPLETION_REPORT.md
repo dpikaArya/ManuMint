@@ -1,107 +1,90 @@
-# Day 5 & Day 6 Completion Report — ManuMint
+# Day 7 & Day 8 Completion Report — ManuMint
 
-_Date: 2026-12-09_ · _Phases: Day 5 (Local AI Integration & Orchestration) + Day 6
-(Scientific Integrity & Consistency Agents)_ · _Status: COMPLETE_
+_Date: 2026-12-09_ · _Phases: Day 7 (Journal Compliance Agent) + Day 8 (Author Review &
+Minimal-Intervention Validation)_ · _Status: COMPLETE_
 
-## Part A — Day 5: Local AI Integration & Orchestration
+## Part A — Day 7: Journal Compliance Agent
 
 ### What Was Created
-- `src/manumint/inference/hardware.py`
-  - `HardwareProfile` / `GpuInfo`: CPU count, system memory (Windows, Linux, macOS), optional
-    NVIDIA GPU detection via local `nvidia-smi`.
-  - `ModelRecommendation` + `recommend_model`: conservative parameter budget by memory/GPU.
-  - `select_model_for_hardware`: picks the largest installed model within budget.
-  - `format_hardware_summary`.
-- `src/manumint/inference/runtime.py`
-  - `ensure_loopback_endpoint`: only `http` on `127.0.0.0/8`, `localhost`, or `::1`; rejects
-    credentials, paths, queries, fragments, and remote hosts.
-  - `OllamaRuntime`: local `/api/tags` discovery and `/api/generate` inference; verifies the
-    requested model is installed; maps connection/JSON/empty-output failures to typed errors.
-  - `CommandRuntime`: runs a local executable with the prompt on stdin; rejects network helper
-    executables and URL arguments; handles missing executables, nonzero exits, and timeouts.
-  - `build_local_runtime`: factory for `ollama` or `command` / `llama.cpp` settings.
-- `src/manumint/agents/local_model.py`
-  - `LocalModelAgent`: prompt includes explicit preservation instructions and manuscript tags;
-    cleans code fences/labels; returns a reviewable suggestion or unchanged text.
-  - Graceful degradation when unavailable or when generation fails.
-- `src/manumint/core/config.py`
-  - `ModelConfig` gained `host`, `command`, and `timeout_s`; `ManuMintConfig` gained explicit
-    `use_local_model` (default `False`).
+- `src/manumint/compliance/models.py`
+  - `RequirementCategory` (`abstract`, `headings`, `keywords`, `spelling`, `references`,
+    `word_limit`, `unknown`).
+  - `CheckStatus` (`pass`, `fail`, `unverifiable`).
+  - `Requirement`, `ChecklistItem`, and `ComplianceReport` with `failures`, `unverifiable`,
+    `ok`, and `needs_attention` helpers.
+- `src/manumint/compliance/parser.py`
+  - Local guideline ingestion for `.txt`, `.md`, and `.docx`.
+  - Conservative statement extraction: only explicit requirement-like sentences become rows.
+  - Category-specific parsing for abstract limits/structure, headings, keyword counts,
+    spelling style, reference style, and word limits.
+  - Requirement-like statements outside recognized categories become `UNKNOWN`; purely
+    descriptive text is ignored. No rules are inferred from the journal name.
+- `src/manumint/compliance/checklist.py`
+  - `build_checklist(document, requirements)`, `format_report`, and report summaries.
+  - Checks abstract presence/word limit/structure, required headings, keyword presence/counts,
+    US/UK spelling variants, numbered vs author-year references, and total word count.
+  - Every row carries the supplied guideline source.
+- `src/manumint/agents/compliance.py`
+  - `ComplianceAgent.from_guideline_file`, `.from_text`, `.check`, and `.requirements`.
+  - `propose()` deliberately returns no suggestions: compliance is a read-only checklist.
 - `src/manumint/core/session.py`
-  - Optional local model runs after deterministic agents (before user-supplied journal terms).
-  - Enable/skip state is recorded in `EditingResult.notes`; nothing crashes when no model is
-    configured.
-- `scripts/local_check.py`
-  - Prints hardware, recommendation, runtime/model availability, installed Ollama models,
-    suggested in-budget model, and optional synthetic generation.
+  - Optional `compliance_agent`; `EditingResult.compliance` carries the report.
+- `scripts/compliance_check.py`
+  - Prints the guideline checklist; exits `1` when checkable requirements fail.
 
-### Tests (Day 5)
-- `tests/test_hardware.py` (5): memory tiers, GPU budget, model selection, summary.
-- `tests/test_runtime.py` (17): loopback acceptance/rejection, mocked Ollama discovery/generation,
-  missing model/daemon, invalid JSON, command runtime success/failure/missing executable,
-  network-helper rejection, factory behavior.
-- `tests/test_local_model.py` (10): output cleaning, unavailable/error degradation, session
-  composition/notes, and blocking of numeric/unit-changing local edits.
-- `tests/test_config.py` (+2): local-model opt-in, command normalization, metadata validation.
+### Tests (Day 7)
+- `tests/test_compliance.py` (23): guideline parsing from text/Markdown/DOCX, category
+  extraction, unknown requirements, abstract limit/structure, keywords, headings, spelling,
+  reference style, word limit, report formatting, agent integration, and session attachment.
+- `tests/docx_builder.py`: `build_guideline_docx` fixture helper.
 
-### Day 5 Manual Validation
-- Detected hardware: Windows, 4 logical cores, 15.8 GB RAM, no GPU reported.
-- Recommended tier: medium (up to ~8B).
-- Installed Ollama models: `qwen2.5-coder:7b`, `nomic-embed-text:latest`, `llama3.2:latest`;
-  suggested in-budget model: `qwen2.5-coder:7b`.
-- Real local generation with `llama3.2:latest` on a synthetic prompt:
-  "The results shows a clear trend in 42 samples." -> "The results show a clear trend in 42 samples."
-- Full session run with `use_local_model=True`:
-  - agents: `('proofreading', 'polishing', 'local_model')`
-  - proposal preserved `42`; no rejected edits; no integrity issues.
-- No download and no remote endpoint was used.
+### Day 7 Manual Validation
+Synthetic `guidelines.txt` contained abstract, keyword, heading, spelling, reference, word-limit,
+and blinded-review requirements. `scripts/compliance_check.py` reported:
+- `FAIL` abstract maximum (limit intentionally exceeded), with source line.
+- `PASS` keywords (3 present), headings, American spelling, author-year references, and total
+  word limit.
+- `UNVERIFIABLE` blinded review (recognized as requirement-like, not locally checkable).
+- Exit status `1` because at least one checkable requirement failed.
+
+Bug found and fixed during validation: the abstract limit regex originally required a
+multi-digit number, so a 5-word limit was missed; it now accepts 1–5 digits. Abstract body
+extraction also now stops before a `Keywords:` line.
 
 ---
 
-## Part B — Day 6: Scientific Integrity & Consistency Agents
+## Part B — Day 8: Author Review & Minimal-Intervention Validation
 
 ### What Was Created
-- `src/manumint/integrity/models.py`
-  - `Severity` (`info`/`warning`/`error`), `IssueCode`, `IntegrityIssue`, `IntegrityReport`.
-  - `IntegrityReport.blocking`, `.ok`, `.errors`, `.warnings`, `.for_block`, `.merge`,
-    `.deduplicated`.
-- `src/manumint/integrity/checks.py`
-  - `check_change(original, proposed)`:
-    - **Blocking errors:** numeric tokens, measured units, statistical expressions
-      (`p < 0.05`, `n = 42`, `95% CI`), numeric citations, author-year citations.
-    - **Warnings:** negation count, direction/comparison terms, modality, quantity language,
-      causal vs associative language, significance language.
-  - `check_document(document)`:
-    - Abbreviation defined with conflicting expansions (error).
-    - Abbreviation used before definition (warning); defined but unused (info).
-    - Inconsistent term variants (`data set`/`dataset`, `e-mail`/`email`, etc.) (warning).
-    - Missing referenced figure/table (error), duplicate captions (error), unreferenced
-      caption (warning).
-  - `IntegrityChecker`: facade for change, document, and combined checks.
-- `src/manumint/utils/validate.py`
-  - Added `unit_tokens`, `units_preserved`, `stats_tokens`, `stats_preserved`; expanded
-    `citation_tokens` to include numeric, parenthetical author-year, and narrative citations.
-- `src/manumint/core/session.py`
-  - Runs `check_change` on every candidate proposal; blocking reports prevent the suggestion
-    and populate `EditingResult.rejected`.
-  - Document checks populate `EditingResult.integrity`; warnings from accepted suggestions are
-    retained.
-- `scripts/integrity_check.py`: read-only DOCX report; optional `--mode` also checks proposals.
+- `src/manumint/review/models.py`
+  - `RewriteFlag` (`large_rewrite`, `content_added`, `content_removed`,
+    `sentence_structure_changed`).
+  - `RewriteAssessment`, `ReviewItem`, `ReviewSummary`, and `Decision`.
+- `src/manumint/review/validator.py`
+  - `assess_suggestion(original, proposed)` with word-change ratio and content/sentence flags.
+- `src/manumint/review/session.py`
+  - `ReviewError`; `ReviewSession` with immutable accept/reject decisions, `accept_all`,
+    `reject_all`, `render`, `render_all`, and `accepted_document`.
+  - Accepted edits are applied to a fresh `Document`; the source document is never mutated.
+  - `export_accepted` writes through the preservation-aware DOCX exporter.
+- `src/manumint/review/__init__.py`: public exports.
+- `scripts/review.py`
+  - Non-interactive or `--interactive` review; `--accept-all`, `--reject-all`, `--accept N`,
+    `--reject N`; optional `--guidelines`; accepted-only `--output` with `--overwrite` guard.
+  - Prints word-level diffs, rewrite flags, and decision counts.
 
-### Tests (Day 6)
-- `tests/test_validate.py` (6): numeric ordering, measurements, unit changes, stats, citation
-  styles, author-year changes.
-- `tests/test_integrity.py` (16): safe polish, blocking numeric/unit/stat/citation changes,
-  all meaning flags, abbreviation conflict/use-before-definition/unused, term variants,
-  missing/duplicate/unreferenced labels, valid figure reference, combined checker.
-- `tests/test_session.py` (+1): session attaches document-level blocking integrity issues.
+### Tests (Day 8)
+- `tests/test_review.py` (14): diff rendering, accept/reject/all, 1-based CLI indices,
+  duplicate-block rejection, source immutability, rewrite flags, stale decisions, summary
+  counts, and DOCX export/re-ingestion.
 
-### Day 6 Manual Validation
-`scripts/integrity_check.py` on a synthetic DOCX reported:
-- `abbreviation_conflict`: `SOC` expanded as both "soil organic carbon" and "soil organic matter".
-- `missing_figure_or_table`: `Figure 2` referenced but no matching caption.
-- `unreferenced_figure_or_table`: `Figure 1` caption without an in-text reference.
-- Exit status `1` because blocking errors were present.
+### Day 8 Manual Validation
+- `scripts/review.py` on the synthetic manuscript produced one proofreading suggestion:
+  `teh results shows...` -> `The results show...`.
+- Word diff and `minimal (22% word change)` assessment rendered correctly.
+- `--accept-all --output reviewed_check.docx` exported the accepted edit.
+- SHA-256 of `manuscript.docx` was identical before and after export (`source_unchanged=True`).
+- Re-ingesting `reviewed_check.docx` confirmed the accepted text was applied.
 
 ---
 
@@ -109,31 +92,31 @@ _Date: 2026-12-09_ · _Phases: Day 5 (Local AI Integration & Orchestration) + Da
 Tooling: local venv, editable install, `pytest`, `ruff`.
 
 ```
-142 passed in ~4s
+179 passed in ~3s
 ruff check src tests scripts -> All checks passed.
 
-backup 4 · cli 3 · compare 3 · config 7 · docx_ingest 8 · docx_roundtrip 10
-guards 2 · hardware 5 · integrity 17 · local_model 11 · models 3 · polishing 9
-proofreading 28 · runtime 17 · session 9 · validate 6
+backup 4 · cli 3 · compare 3 · compliance 23 · config 7 · docx_ingest 8
+docx_roundtrip 10 · guards 2 · hardware 5 · integrity 17 · local_model 11
+models 3 · polishing 9 · proofreading 28 · review 14 · runtime 17 · session 9
+validate 6
 ```
 
 ## What Remains Incomplete
-Day 7–10 (by design): journal guideline parsing/compliance checklist, review/apply UI and
-export gating, reporting/evaluation/audit, and final integration/release.
+Day 9–10 (by design): reporting/evaluation/benchmarking, audit history, and final
+integration/validation/release.
 
 ## Estimated Free-Model Capacity Used
 - Usage quotas are not exposed by the CLI; 0 provider credentials configured.
-- Day 5/6 implementation used local commands, local Python libraries, and local tests only.
-- Local inference used an already installed Ollama model on synthetic text only.
-- No paid service or remote inference was invoked.
+- Day 7/8 implementation used local commands, local Python libraries, and local tests only.
+- No paid service, remote inference, or journal website access was used.
+- Repository fixtures are synthetic and non-confidential.
 
-## Resume Instructions (Day 7)
+## Resume Instructions (Day 9)
 Paste this to continue:
 
-> Proceed with DAY 7 only. Implement the journal compliance agent strictly from user-provided
-> guideline documents: ingest local text/DOCX guidelines, extract only explicitly stated
-> requirements (abstract, headings, keywords, spelling, reference format), generate a checklist,
-> and flag unknown/unparseable requirements rather than inventing rules. Integrate the compliance
-> agent with the existing editing session and integrity checks without remote services. Use
-> synthetic guideline fixtures in tests. Run tests, then update CHANGELOG.md, PROJECT_STATUS.md,
-> and DAY_COMPLETION_REPORT.md. Do not start Day 8.
+> Proceed with DAY 9 only. Implement reporting/evaluation/benchmarking and audit history for
+> the local-only ManuMint pipeline: summarize suggestions, decisions, integrity/compliance
+> findings, and measurable editing metrics; persist an audit trail without manuscript content
+> leaving the machine. Use synthetic fixtures. Do not invent journal requirements, do not use
+> remote/paid services, and do not start Day 10. Run tests and update CHANGELOG.md,
+> PROJECT_STATUS.md, and DAY_COMPLETION_REPORT.md.

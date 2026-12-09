@@ -10,10 +10,12 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from manumint.agents.base import BaseTextAgent
+from manumint.agents.compliance import ComplianceAgent
 from manumint.agents.journal import JournalLanguageAgent, JournalProfile
 from manumint.agents.local_model import LocalModelAgent
 from manumint.agents.polishing import PolishingAgent
 from manumint.agents.proofreading import ProofreadingAgent
+from manumint.compliance.models import ComplianceReport
 from manumint.core.config import EditingMode, ManuMintConfig
 from manumint.core.models import Document, Suggestion, SuggestionKind
 from manumint.inference.runtime import LocalRuntime, build_local_runtime
@@ -31,6 +33,7 @@ class EditingResult:
     integrity: IntegrityReport = field(default_factory=IntegrityReport)
     rejected: tuple[IntegrityIssue, ...] = ()
     notes: tuple[str, ...] = ()
+    compliance: ComplianceReport | None = None
 
 
 def _combine_kind(kinds: list[SuggestionKind]) -> SuggestionKind:
@@ -51,6 +54,7 @@ class EditingSession:
         *,
         local_runtime: LocalRuntime | None = None,
         integrity_checker: IntegrityChecker | None = None,
+        compliance_agent: ComplianceAgent | None = None,
     ) -> None:
         self.config = config if config is not None else ManuMintConfig()
         mode = self.config.editing_mode
@@ -84,6 +88,7 @@ class EditingSession:
         self.agents: tuple[BaseTextAgent, ...] = tuple(agents)
         self.notes: tuple[str, ...] = tuple(notes)
         self.checker = integrity_checker if integrity_checker is not None else IntegrityChecker()
+        self.compliance_agent = compliance_agent
 
     @property
     def agent_names(self) -> tuple[str, ...]:
@@ -143,4 +148,9 @@ class EditingSession:
             integrity=integrity,
             rejected=tuple(dict.fromkeys(rejected)),
             notes=self.notes,
+            compliance=(
+                self.compliance_agent.check(document)
+                if self.compliance_agent is not None
+                else None
+            ),
         )

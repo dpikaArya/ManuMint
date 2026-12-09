@@ -1,10 +1,10 @@
 # Project Status — ManuMint
 
-_Last updated: Day 6 complete._
+_Last updated: Day 8 complete._
 
 ## Current Phase
-**Days 5–6 — Local AI Integration + Scientific Integrity & Consistency: COMPLETE.**
-Day 7 has NOT been started (per instruction).
+**Days 7–8 — Journal Compliance + Author Review & Minimal-Intervention Validation: COMPLETE.**
+Day 9 has NOT been started (per instruction).
 
 ## Completed
 - **Day 1:** repository, packaging, architecture/roadmap/standards, config/privacy contracts,
@@ -16,38 +16,38 @@ Day 7 has NOT been started (per instruction).
   paragraph-start capitalization. Skips headings/tables/references.
 - **Day 4:** conservative academic polishing and three editing modes via `EditingSession`;
   journal mode applies only user-supplied terminology.
-- **Day 5:** local AI integration — hardware assessment (CPU/memory/optional GPU), conservative
-  model-size recommendation, installed-model selection, loopback-only `OllamaRuntime`, local
-  `CommandRuntime`, optional `LocalModelAgent`, and graceful degradation when no model is
-  configured. `scripts/local_check.py` inspects hardware, models, and optional generation.
+- **Day 5:** local AI integration — hardware assessment, conservative model recommendation,
+  loopback-only `OllamaRuntime`, local `CommandRuntime`, optional `LocalModelAgent`, and
+  graceful degradation. `scripts/local_check.py` inspects hardware/models/generation.
 - **Day 6:** `manumint.integrity` — blocking numeric/unit/statistic/citation preservation,
-  meaning-alteration flags (negation, direction, modality, quantity, causality, significance),
-  abbreviation conflicts, term variants, and figure/table reference checks. `EditingSession`
-  now attaches `integrity`, `rejected`, and `notes` to `EditingResult`.
+  meaning-alteration flags, abbreviation/term consistency, and figure/table reference checks.
   `scripts/integrity_check.py` produces a read-only report.
+- **Day 7:** `manumint.compliance` — local `.txt`/`.md`/`.docx` guideline ingestion, conservative
+  requirement extraction, and traceable checklists for abstract, headings, keywords, spelling,
+  references, and word limits. Unclassified requirements remain `UNKNOWN`/unverifiable.
+  `ComplianceAgent` attaches `EditingResult.compliance`; `scripts/compliance_check.py` reports.
+- **Day 8:** `manumint.review` — word-level diff, immutable per-suggestion accept/reject,
+  minimal-intervention rewrite flags, source-preserving accepted-document construction, and
+  `scripts/review.py` for interactive/non-interactive review and accepted-only DOCX export.
 
-## Test Status (Day 6)
-- `pytest`: **142 passed**.
+## Test Status (Day 8)
+- `pytest`: **179 passed**.
 - `ruff check src tests scripts`: **All checks passed.**
 - Mocked local runtimes keep automated tests fully offline.
 
-Per-file test counts: backup 4, cli 3, compare 3, config 7, docx_ingest 8, docx_roundtrip 10,
-guards 2, hardware 5, integrity 17, local_model 11, models 3, polishing 9, proofreading 28,
-runtime 17, session 9, validate 6.
+Per-file test counts: backup 4, cli 3, compare 3, compliance 23, config 7, docx_ingest 8,
+docx_roundtrip 10, guards 2, hardware 5, integrity 17, local_model 11, models 3, polishing 9,
+proofreading 28, review 14, runtime 17, session 9, validate 6.
 
-## Manual Validation (Day 5–6)
-- Hardware: Windows, 4 CPU cores, 15.8 GB RAM, no GPU detected; recommended medium (~8B) tier.
-- Ollama models found: `qwen2.5-coder:7b`, `nomic-embed-text:latest`, `llama3.2:latest`;
-  suggested in-budget model: `qwen2.5-coder:7b`.
-- Real local generation with `llama3.2:latest` succeeded on a synthetic prompt.
-- Full `EditingSession(use_local_model=True)` ran offline, added `local_model`, preserved `42`,
-  and reported no integrity issues.
-- `scripts/integrity_check.py` on a synthetic DOCX detected an abbreviation conflict, a missing
-  figure reference, and an unreferenced caption.
+## Manual Validation (Day 7–8)
+- Synthetic guideline with abstract limit, keywords, section list, spelling style, reference
+  style, total word limit, and an unknown requirement produced a traceable checklist.
+- The abstract check correctly failed when the limit was exceeded; compliance exit status was 1.
+- `scripts/review.py --accept-all` produced a reviewed DOCX with the accepted proofreading edit.
+- SHA-256 comparison confirmed the source manuscript was unchanged after review export.
+- Reviewed DOCX re-ingestion confirmed the accepted text was applied.
 
 ## Pending (next phases)
-- Day 7: journal compliance agent (user-provided guideline parsing + checklist).
-- Day 8: review interface + minimal-intervention validation and apply/export gating.
 - Day 9: reporting/evaluation/benchmarking + audit history.
 - Day 10: integration/validation/release.
 
@@ -59,18 +59,25 @@ runtime 17, session 9, validate 6.
 - Meaning checks are conservative heuristics (warnings); they highlight likely changes for
   review, not semantic proof.
 - Integrity document checks rely on textual captions; uncaptioned tables are not inferred.
+- Compliance parsing is deliberately conservative and line/statement based. Guidelines that
+  require complex tables or prose interpretation may produce `UNKNOWN`/unverifiable rows and
+  must be reviewed manually.
+- Spelling checks use a small local US/UK variant list; reference checks are format heuristics,
+  not full bibliographic validators.
 - A paragraph edit preserves formatting from its first run (mixed inline formatting in an
   edited paragraph collapses). Unchanged paragraphs/tables pass through untouched.
-- `journal_specific` mode needs an explicit `JournalProfile`; guideline-document parsing and
-  compliance checklists arrive in Day 7.
-- Only `.docx` is supported.
-- Export gating from `IntegrityReport` is not yet wired to the review/apply UI (Day 8).
+- `journal_specific` mode still needs an explicit `JournalProfile`; `--guidelines` supplies a
+  compliance checklist, not automatic terminology rewriting.
+- Review currently accepts one suggestion per block. The editing session already merges agents
+  per block, so this matches the pipeline.
+- Document-level integrity findings and guideline failures are displayed for review; suggestion
+  safety blocks are enforced before suggestions reach the review list.
 
 ## Privacy / Cost Posture
 - Local-only design enforced by config contract, loopback endpoint guard, and guard tests.
 - No paid services, API keys, or remote inference in requirements or source.
 - No model downloads; the local model must already be installed by the user.
-- No manuscript content leaves the machine; Ollama traffic is loopback-only.
+- No manuscript or guideline content leaves the machine; Ollama traffic is loopback-only.
 - Repository holds synthetic/non-confidential fixtures only.
 
 ## How to Resume

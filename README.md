@@ -20,7 +20,7 @@ Improve scientific English while preserving the author's original voice, structu
 3. **Journal-specific language editing** — language/format checks against user-provided journal guidelines (no invented requirements).
 
 ## Project Status
-See `PROJECT_STATUS.md` and `docs/ROADMAP_10_DAY.md`. Current phase: **Day 6 (local AI + integrity/consistency agents) complete**; Day 7 not started.
+See `PROJECT_STATUS.md` and `docs/ROADMAP_10_DAY.md`. Current phase: **Day 8 (journal compliance + author review) complete**; Day 9 not started.
 
 ## Repository Layout
 ```
@@ -31,6 +31,8 @@ ManuMint/
     agents/             # Editing/review agents (minimal, integrity, compliance, etc.)
     inference/          # Hardware assessment + loopback-only local runtimes
     integrity/          # Numeric/unit/stat/citation guards + consistency checks
+    compliance/         # Guideline ingestion + traceable compliance checklists
+    review/             # Diff review, decisions, rewrite flags, accepted export
     io/                 # DOCX ingestion/reconstruction/export
     ui/                 # Local review interface (later phase)
     utils/              # Shared utilities (logging, diff, validation)
@@ -186,6 +188,64 @@ python scripts/integrity_check.py manuscript.docx --mode academic_polishing
 
 Integrity errors do not silently rewrite anything: they block unsafe suggestions and remain
 visible for review. Document-level findings are attached to `EditingResult.integrity`.
+
+## Journal Compliance (Day 7)
+ManuMint can read local journal guidelines (`.txt`, `.md`, or `.docx`) and build a checklist
+strictly from explicitly stated requirements. It never infers rules from the journal name or
+general domain knowledge.
+
+- Recognized checks: abstract presence/word limit/structure, required headings, keyword counts,
+  American/British spelling variants, numbered vs author-year reference format, and total word
+  limits.
+- Unrecognized requirement-like statements are retained as `UNKNOWN`/unverifiable for manual
+  review instead of being guessed or auto-applied.
+- Every checklist row includes its source line from the supplied guideline.
+
+```powershell
+python scripts/compliance_check.py manuscript.docx guidelines.txt
+python scripts/compliance_check.py manuscript.docx guidelines.docx
+```
+
+```python
+from manumint.agents.compliance import ComplianceAgent
+from manumint.compliance import format_report
+
+agent = ComplianceAgent.from_guideline_file("guidelines.txt")
+report = agent.check(document)
+print(format_report(report))
+```
+
+Attach a checklist to an editing session:
+```python
+result = EditingSession(config, compliance_agent=agent).propose(document)
+print(result.compliance.failures if result.compliance else "no checklist")
+```
+
+## Author Review & Accepted Export (Day 8)
+Suggestions are reviewed with a word-level diff. Accept/reject decisions are explicit, and an
+accepted export is built from a fresh copy of the source; the original DOCX is never modified.
+
+- Immutable `ReviewSession` decisions (`accept`, `reject`, `accept_all`, `reject_all`).
+- Minimal-intervention flags for broad rewrites, added/removed content, and sentence-structure
+  changes.
+- `accepted_document()` applies only accepted suggestions and rejects stale/conflicting edits.
+- `export_accepted()` writes a new DOCX through the existing preservation-aware exporter.
+
+```powershell
+python scripts/review.py manuscript.docx --mode academic_polishing
+python scripts/review.py manuscript.docx --mode proofreading --accept-all `
+    --output manuscript_reviewed.docx
+python scripts/review.py manuscript.docx --guidelines guidelines.txt --interactive `
+    --output manuscript_reviewed.docx
+```
+
+```python
+from manumint.review import ReviewSession, export_accepted
+
+session = ReviewSession(document, result.suggestions).accept(0).reject(1)
+print(session.render_all())
+export_accepted(session, manuscript, "manuscript_reviewed.docx")
+```
 
 ## Offline / Privacy Guarantee (Application Design)
 - The application uses local libraries and local model runtimes only.

@@ -39,3 +39,14 @@ def build_sample_docx(path: str | Path) -> Path:
 
     doc.save(str(destination))
     return destination
+
+
+def build_guideline_docx(path: str | Path, text: str) -> Path:
+    """Create a DOCX guideline file from plain text lines."""
+    destination = Path(path)
+    doc = WordDocument()
+    for line in text.splitlines():
+        if line.strip():
+            doc.add_paragraph(line)
+    doc.save(str(destination))
+    return destination

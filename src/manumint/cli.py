@@ -1,4 +1,4 @@
-﻿"""Minimal command-line entry point for ManuMint."""
+"""Minimal command-line entry point for ManuMint."""
 
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"ManuMint {__version__}")
     print(f"Editing mode: {config.editing_mode.value}")
     print("Privacy: local-only processing; no network access for manuscript content.")
-    print("Status: Day 1 foundation. Editing pipeline arrives in later phases.")
+    print("Status: local editing, compliance, and review pipeline available (see README).")
     return 0
 
 
