@@ -1,0 +1,109 @@
+"""Editing modes and lightweight agent orchestration.
+
+Composes the local text agents for the selected editing mode and returns
+reviewable suggestions. The source document is never mutated.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from manumint.agents.base import BaseTextAgent
+from manumint.agents.journal import JournalLanguageAgent, JournalProfile
+from manumint.agents.polishing import PolishingAgent
+from manumint.agents.proofreading import ProofreadingAgent
+from manumint.core.config import EditingMode, ManuMintConfig
+from manumint.core.models import Document, Suggestion, SuggestionKind
+from manumint.utils.validate import citations_preserved, numbers_preserved
+
+
+@dataclass(frozen=True)
+class EditingResult:
+    """Suggestions produced for a document in a given editing mode."""
+
+    mode: EditingMode
+    agents: tuple[str, ...]
+    suggestions: tuple[Suggestion, ...]
+
+
+def _combine_kind(kinds: list[SuggestionKind]) -> SuggestionKind:
+    if SuggestionKind.COMPLIANCE in kinds:
+        return SuggestionKind.COMPLIANCE
+    if SuggestionKind.CLARITY in kinds or SuggestionKind.CONCISION in kinds:
+        return SuggestionKind.CLARITY
+    return SuggestionKind.GRAMMAR
+
+
+class EditingSession:
+    """Run the agents for a selected editing mode over a document."""
+
+    def __init__(
+        self,
+        config: ManuMintConfig | None = None,
+        journal_profile: JournalProfile | None = None,
+    ) -> None:
+        self.config = config if config is not None else ManuMintConfig()
+        mode = self.config.editing_mode
+
+        agents: list[BaseTextAgent] = [ProofreadingAgent()]
+        if mode in {EditingMode.ACADEMIC_POLISHING, EditingMode.JOURNAL_SPECIFIC}:
+            agents.append(PolishingAgent())
+        if mode is EditingMode.JOURNAL_SPECIFIC:
+            if journal_profile is None:
+                raise ValueError(
+                    "Journal-specific mode requires a JournalProfile "
+                    "with user-supplied preferences."
+                )
+            agents.append(JournalLanguageAgent(journal_profile))
+
+        self.agents: tuple[BaseTextAgent, ...] = tuple(agents)
+
+    @property
+    def agent_names(self) -> tuple[str, ...]:
+        return tuple(agent.name for agent in self.agents)
+
+    def propose(self, document: Document) -> EditingResult:
+        suggestions: list[Suggestion] = []
+
+        for block in document.blocks:
+            applicable = [agent for agent in self.agents if block.kind in agent.block_kinds]
+            if not applicable:
+                continue
+
+            text = block.text
+            reasons: list[str] = []
+            kinds: list[SuggestionKind] = []
+            changed_by: list[str] = []
+
+            for agent in applicable:
+                result = agent.review(text, block)
+                if result.text == text:
+                    continue
+                text = result.text
+                reasons.extend(result.reasons)
+                kinds.append(result.kind)
+                changed_by.append(agent.name)
+
+            if text == block.text:
+                continue
+            if not numbers_preserved(block.text, text):
+                continue
+            if not citations_preserved(block.text, text):
+                continue
+
+            suggestions.append(
+                Suggestion(
+                    block_index=block.index,
+                    kind=_combine_kind(kinds),
+                    original=block.text,
+                    proposed=text,
+                    reason="; ".join(dict.fromkeys(reasons)),
+                    agent="+".join(changed_by),
+                )
+            )
+
+        return EditingResult(
+            mode=self.config.editing_mode,
+            agents=self.agent_names,
+            suggestions=tuple(suggestions),
+        )

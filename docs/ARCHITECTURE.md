@@ -1,4 +1,4 @@
-﻿# Architecture — ManuMint
+# Architecture — ManuMint
 
 ## Goals
 A modular, local-only, free/open-source agentic pipeline that improves scientific manuscript language with **minimal intervention** while guaranteeing scientific integrity and author voice.
@@ -28,13 +28,17 @@ DOCX -> [Ingestion & Preservation] -> Document Model (structured)
 2. **Core Layer (`manumint.core`)**
    - `config`: settings (editing mode, model/runtime paths, privacy guard flags).
    - `models`: dataclasses for Document, Paragraph, Suggestion, ReviewDecision, etc.
-   - `pipeline`: orchestration of agents; enforces ordering and integrity gates.
+   - `session`: mode-based composition of local text agents; returns reviewable suggestions
+     without mutating the source document. Integrity gates are enforced here.
 
 3. **Agents Layer (`manumint.agents`)**
-   - `proofreading`: spelling/grammar/mechanics.
-   - `polishing`: clarity/concision suggestions.
-   - `compliance`: journal guideline checks (user-provided only).
-   - `integrity`: numeric/stat/unit/citation/terminology/abbreviation guards.
+   - `base`: shared text-agent contract and numeric-preservation guard.
+   - `proofreading`: deterministic spelling, punctuation, article, preposition, tense,
+     agreement, and capitalization rules (implemented, Day 3).
+   - `polishing`: conservative clarity/concision suggestions (implemented, Day 4).
+   - `journal`: user-supplied preferred terminology only; no invented requirements
+     (implemented, Day 4; guideline parsing in Day 7).
+   - `integrity`: numeric/stat/unit/citation/terminology/abbreviation guards (Day 6).
    - Agents emit **suggestions**, not silent mutations.
 
 4. **Review Layer (`manumint.ui`)**

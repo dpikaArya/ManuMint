@@ -1,4 +1,4 @@
-﻿# ManuMint
+# ManuMint
 
 **ManuMint** is a fully local, free, agentic AI system for scientific manuscript language improvement.
 
@@ -20,7 +20,7 @@ Improve scientific English while preserving the author's original voice, structu
 3. **Journal-specific language editing** — language/format checks against user-provided journal guidelines (no invented requirements).
 
 ## Project Status
-See `PROJECT_STATUS.md` and `docs/ROADMAP_10_DAY.md`. Current phase: **Day 2 (DOCX ingestion & preservation) complete**; Day 3 not started.
+See `PROJECT_STATUS.md` and `docs/ROADMAP_10_DAY.md`. Current phase: **Day 4 (proofreading + academic polishing + editing modes) complete**; Day 5 not started.
 
 ## Repository Layout
 ```
@@ -78,6 +78,48 @@ Guarantees:
 - The source file is never modified or overwritten.
 - Round-trip export rebuilds from a fresh copy, preserving paragraph styles, table structure, and run formatting.
 - Backups are hash-verified and stored under `manumint_backups/` by default.
+
+## Proofreading & Academic Polishing (Days 3–4)
+Two local, deterministic agents emit **reviewable suggestions** (never silent rewrites):
+
+- **Proofreading** — spelling, punctuation spacing, articles (a/an), preposition errors,
+  tense errors, plural subject-verb agreement, and paragraph-start capitalization.
+- **Academic polishing** — conservative clarity/concision edits such as `in order to` → `to`,
+  `prior to` → `before`, and `utilize` → `use`.
+
+Three editing modes:
+
+1. `proofreading` — proofreading agent only.
+2. `academic_polishing` — proofreading + polishing.
+3. `journal_specific` — proofreading + polishing + user-supplied preferred terminology.
+   Journal requirements are never invented; a `JournalProfile` must be provided explicitly.
+
+```python
+from manumint.agents import JournalProfile
+from manumint.core.config import EditingMode, ManuMintConfig
+from manumint.core.session import EditingSession
+from manumint.utils import format_before_after
+
+document = ...  # from manumint.io.ingest_docx("manuscript.docx")
+config = ManuMintConfig(editing_mode=EditingMode.ACADEMIC_POLISHING)
+result = EditingSession(config).propose(document)
+
+for suggestion in result.suggestions:
+    print(format_before_after(suggestion.original, suggestion.proposed))
+```
+
+Command-line helper (read-only, prints suggestions):
+```powershell
+python scripts/proofread.py manuscript.docx --mode proofreading
+python scripts/proofread.py manuscript.docx --mode academic_polishing
+python scripts/proofread.py manuscript.docx --mode journal_specific --journal-term trend=pattern
+```
+
+Guarantees:
+- Processing is fully local; no LanguageTool download, network call, or paid service is used.
+- Tables, reference lists, and headings are left untouched.
+- Suggestions that would change numeric tokens or bracketed citations are rejected.
+- Correct sentences are returned unchanged (no suggestion is emitted).
 
 
 ## Offline / Privacy Guarantee (Application Design)

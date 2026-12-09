@@ -1,52 +1,63 @@
 # Project Status — ManuMint
 
-_Last updated: Day 2 complete._
+_Last updated: Day 4 complete._
 
 ## Current Phase
-**Day 2 — Manuscript Ingestion & Document Preservation: COMPLETE.**
-Day 3 has NOT been started (per instruction).
+**Days 3–4 — Proofreading, Academic Polishing & Editing Modes: COMPLETE.**
+Day 5 has NOT been started (per instruction).
 
 ## Completed
 - **Day 1:** repository, packaging, architecture/roadmap/standards, config/privacy contracts,
   core models, CLI, and test harness.
-- **Day 2:** local DOCX ingestion and preservation.
-  - Body-order extraction of headings, paragraphs, captions, tables, and reference sections.
-  - `DocxManuscript` reconstruction from a fresh source copy; only changed text applied.
-  - Source is never modified or overwritten; destination collisions refused by default.
-  - Timestamped, SHA-256-verified backups (`manumint_backups/` by default).
-  - Round-trip preserves structure, styles, and run formatting.
-  - Structural-change guards (block count/kind, table shape) before export.
-  - `scripts/docx_tool.py` (`inspect`, `roundtrip`) for local use.
-  - Dependency: `python-docx>=1.1,<2` (MIT, local).
+- **Day 2:** local DOCX ingestion/preservation, verified backups, structural round-trip,
+  safe export, and CLI helper.
+- **Day 3:** deterministic local proofreading — spelling, repeated words, a/an articles,
+  preposition and tense fixes, plural subject-verb agreement, punctuation spacing,
+  paragraph-start capitalization. Skips headings/tables/references; rejects edits that
+  change numbers. Word-level before/after diff utility.
+- **Day 4:** conservative academic polishing (`in order to`→`to`, `prior to`→`before`,
+  `utilize`→`use`, etc.) and three editing modes via `EditingSession`:
+  `proofreading`, `academic_polishing`, `journal_specific`.
+  Journal mode applies **only user-supplied preferred terminology** (`JournalProfile`);
+  it never invents journal requirements. Suggestions that alter numbers or bracketed
+  citations are dropped. Orchestration is sequential per block and read-only.
 
-## Test Status (Day 2)
-- `pytest`: **35 passed**.
+## Test Status (Day 4)
+- `pytest`: **83 passed**.
 - `ruff check src tests`: **All checks passed.**
-- Manual `inspect`/`roundtrip` on a synthetic DOCX: 8 blocks preserved; backup verified.
+- Manual `scripts/proofread.py` run on synthetic DOCX: proofreading and academic modes
+  produced expected suggestions with before/after diffs; source unchanged.
+
+Per-file test counts: backup 4, cli 3, compare 3, config 5, docx_ingest 8,
+docx_roundtrip 10, guards 2, models 3, polishing 9, proofreading 28, session 8.
 
 ## Pending (next phases)
-- Day 3: local proofreading agent (grammar/spelling/punctuation suggestions).
-- Day 4: academic polishing + three editing modes behavior.
 - Day 5: local inference + lightweight orchestration (offline).
 - Day 6: integrity & consistency agents.
-- Day 7: journal compliance agent (user-provided guidelines only).
+- Day 7: journal compliance agent (user-provided guidelines parsing and checklist).
 - Day 8: review interface + minimal-intervention validation.
 - Day 9: reporting/evaluation/benchmarking + audit history.
 - Day 10: integration/validation/release.
 
 ## Known Issues / Limitations
-- When a paragraph's text is edited, formatting is preserved from the first run; mixed inline
-  formatting within that paragraph is collapsed. Unchanged paragraphs/tables pass through untouched.
-- Merged table cells serialize with repeated text (python-docx cell view); table shape is validated.
-- Only `.docx` is supported (not legacy `.doc`/`.rtf`).
+- Proofreading/polishing are deterministic rule engines (not a full grammar model);
+  LanguageTool was intentionally not bundled to avoid Java downloads/network setup.
+  A local LanguageTool backend can be added later behind the agent contract.
+- Polishing edits are intentionally limited to a high-precision phrase list; they are
+  suggestions, not exhaustive rewrites.
+- A paragraph edit preserves formatting from its first run (mixed inline formatting in an
+  edited paragraph collapses). Unchanged paragraphs/tables pass through untouched.
+- `journal_specific` mode needs an explicit `JournalProfile`; guideline-document parsing
+  and compliance checklists arrive in Day 7.
+- Only `.docx` is supported.
 - Free/paid status of hosted OpenCode models is not fully verifiable from the CLI; only
   confirmed-free models are acceptable. No paid fallback is enabled.
-- Python 3.14 works with python-docx 1.2.0 / lxml 6.2.1; keep version pins when adding deps.
 
 ## Privacy / Cost Posture
 - Local-only design enforced by config contract and guard tests.
 - No paid services, API keys, or network SDKs in requirements or source.
-- DOCX processing uses local libraries only; no manuscript content leaves the machine.
+- No LanguageTool download, no external server, no manuscript transmission.
+- Repository holds synthetic/non-confidential fixtures only.
 
 ## How to Resume
 See the "Resume Instructions" section in `DAY_COMPLETION_REPORT.md`.

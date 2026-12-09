@@ -1,81 +1,111 @@
-# Day 2 Completion Report — ManuMint
+# Day 3 & Day 4 Completion Report — ManuMint
 
-_Date: 2026-12-09_ · _Phase: Day 2 — Manuscript Ingestion & Document Preservation_ · _Status: COMPLETE_
+_Date: 2026-12-09_ · _Phases: Day 3 (Grammar & Proofreading) + Day 4 (Academic Polishing &
+Editing Modes)_ · _Status: COMPLETE_
 
-## 1. What Was Created
+## Part A — Day 3: Grammar & Proofreading Agent
 
-### DOCX ingestion (`src/manumint/io/docx.py`)
-- Body-order reader over `w:p` and `w:tbl` elements, so paragraphs and tables keep relative order.
-- Classification into `BlockKind`: `HEADING`, `PARAGRAPH`, `CAPTION`, `TABLE`, `REFERENCE`.
-  - Heading detection via paragraph style (`Heading*`, `Title`, `Subtitle`).
-  - Caption heuristic for `Figure/Fig./Table/Scheme/Plate/Chart` + number + punctuation.
-  - Reference section begins at a references/bibliography heading; appendix-style headings end it.
-- Tables serialized as tab-separated cells with newline-separated rows; dimensions stored in `meta`.
-- Typed errors: `DocumentIOError`, `DocumentIngestError`, `DocumentExportError`.
+### What Was Created
+- `src/manumint/agents/base.py`
+  - `BaseTextAgent` contract: reviews one block, emits one reviewable whole-block suggestion.
+  - `ReviewResult`, `TextEditingAgent` protocol, `match_case` helper.
+  - Numeric-preservation guard: a suggestion is dropped if numeric tokens change.
+- `src/manumint/agents/proofreading.py`
+  - Curated spelling map (~70 common misspellings) with case preservation.
+  - Multiword corrections (`could of` → `could have`, etc.).
+  - Repeated-word removal with legitimate-exception list (`had had`, `that that`).
+  - a/an article correction with vowel/silent-h/“you-sound” handling.
+  - Preposition fixes (`depend of` → `depend on`, `based off` → `based on`, `associated to`
+    → `associated with`, `in the basis of` → `on the basis of`, `despite of` → `despite`).
+  - Tense fixes (`have showed` → `have shown`, `was showed` → `was shown`, `has be` → `has been`).
+  - Plural subject-verb agreement (`the results shows` → `the results show`).
+  - Punctuation spacing (space before punctuation removed; space after comma/semicolon/colon added).
+  - Conservative paragraph-start capitalization with scientific lowercase exceptions
+    (`pH`, `p53`, `mRNA`, `e.g.`, etc.).
+  - Skips headings, tables, and reference lists.
+- `src/manumint/utils/compare.py`
+  - Word-level inline diff (`[-deleted-]`, `{+added+}`) and `format_before_after`.
+- `src/manumint/utils/validate.py`
+  - Numeric and bracketed-citation token extraction/preservation checks.
 
-### Preservation & export (`DocxManuscript`)
-- Reads a fresh copy of the source at export time; unchanged content passes through verbatim.
-- Applies only block text that actually changed; paragraph style and first-run formatting retained.
-- Table edits validated against original row/column counts.
-- Refuses to overwrite the source, refuses existing destinations unless `overwrite=True`, and rejects
-  block-count, block-kind, and table-shape changes.
+### Design note (free/local constraint)
+LanguageTool was **not** bundled: the practical Python wrapper downloads a Java engine and
+can require network/server setup. To keep the application fully local, free, and dependency-light,
+Day 3 uses deterministic high-precision rules. The agent contract allows a local LanguageTool
+backend to be added later without changing the pipeline.
 
-### Backups (`src/manumint/io/backup.py`)
-- `create_backup` writes a timestamped copy to `manumint_backups/` (configurable).
-- SHA-256 verification of source vs. backup; corrupt/missing sources raise `BackupError`.
-- `verify_backup` / `sha256_file` helpers.
+### Tests (Day 3)
+- `tests/test_proofreading.py`: 28 tests (spelling, articles, prepositions, tense, agreement,
+  punctuation, capitalization, no-change, multi-fix merge, number preservation, protected blocks).
+- `tests/test_compare.py`: 3 tests (equal text, deletions/additions, before/after view).
 
-### Supporting changes
-- `Block` extended with `style_name` and `meta` (backward compatible).
-- `manumint.io` public API exports.
-- `scripts/docx_tool.py` with `inspect` and `roundtrip` commands.
-- Runtime dependency `python-docx>=1.1,<2` (MIT, local, offline).
-- README Day 2 usage; architecture IO notes; `.gitignore` for backups and local `.docx` files.
+---
 
-## 2. What Was Tested
+## Part B — Day 4: Academic Polishing Agent & Editing Modes
+
+### What Was Created
+- `src/manumint/agents/polishing.py`
+  - Conservative clarity/concision rules: `in order to`→`to`, `due to the fact that`→`because`,
+    `prior to`→`before`, `subsequent to`→`after`, `the majority of`→`most`,
+    `a large number of`→`many`, `has the ability to`→`can`, `whether or not`→`whether`,
+    `with regard to`→`regarding`, nominalizations (`conducted an analysis of`→`analyzed`),
+    `utilize`→`use` forms. Suggestions only; tables/references untouched.
+- `src/manumint/agents/journal.py`
+  - `JournalProfile(preferred_terms=...)`: user-supplied terminology only.
+  - `JournalLanguageAgent`: case-preserving word-boundary substitution, kind `compliance`.
+  - Raises on empty source/target terms. No inferred or invented journal rules.
+- `src/manumint/core/session.py`
+  - `EditingSession` with three distinct modes:
+    1. `proofreading` → proofreading agent.
+    2. `academic_polishing` → proofreading + polishing.
+    3. `journal_specific` → proofreading + polishing + user-supplied journal terms.
+  - Sequential per-block composition; merged reasons; combined suggestion kind
+    (compliance > clarity > grammar); numbers and citations preserved; source never mutated.
+  - `EditingResult` carries mode, agent names, and suggestions.
+- `scripts/proofread.py`: read-only local runner printing mode, agents, and before/after diffs.
+- Lazy orchestration export in `core/__init__` to avoid an import cycle with agents.
+
+### Tests (Day 4)
+- `tests/test_polishing.py`: 9 tests (phrase replacements, utilize, no-change, protected blocks,
+  suggestion kind, number preservation).
+- `tests/test_session.py`: 8 tests (mode composition, distinctness, journal term application,
+  journal profile requirement, protected blocks, source immutability, no-change document).
+
+---
+
+## Overall Test Results
 Tooling: local venv, editable install, `pytest`, `ruff`, manual script run.
 
 ```
-35 passed in ~4.7s
+83 passed in ~1.9s
+ruff check src tests -> All checks passed.
 
-tests/test_backup.py         4 passed
-tests/test_cli.py            3 passed
-tests/test_config.py         5 passed
-tests/test_docx_ingest.py    8 passed
-tests/test_docx_roundtrip.py 10 passed
-tests/test_guards.py         2 passed
-tests/test_models.py         3 passed
+backup 4 · cli 3 · compare 3 · config 5 · docx_ingest 8 · docx_roundtrip 10
+guards 2 · models 3 · polishing 9 · proofreading 28 · session 8
 ```
 
-- `ruff check src tests` → **All checks passed.**
-- Manual run on synthetic DOCX:
-  - `inspect`: 8 blocks — 3 headings, 2 paragraphs, 1 caption, 1 table, 1 reference.
-  - `roundtrip`: backup created and verified; 8 blocks preserved.
-- Round-trip tests confirm structure/text/style equality, bold/italic run retention, table cells,
-  selective editing, source immutability, and malformed/missing-input handling.
+Manual run on a synthetic DOCX (`scripts/proofread.py`):
+- proofreading: fixed `teh`, `results shows`, and `have showed`; left correct sentence unchanged.
+- academic: additionally `In order to`→`To` and `utilized`→`used`; source file unchanged.
+- Word-level diff rendered as `[-teh-] {+The+} results [-shows-] {+show+} a clear trend.`
 
-## 3. What Remains Incomplete
-Day 3–10 (by design): proofreading agent, polishing/modes, local inference + orchestration,
-integrity agents, journal compliance, review interface, reporting/evaluation, release.
+## What Remains Incomplete
+Day 5–10 (by design): local model inference and orchestration hardening, integrity/consistency
+agents, journal guideline parsing/compliance checklist, review UI, reporting/evaluation,
+integration/release.
 
-Known limitations:
-- Editing a paragraph preserves first-run formatting; mixed inline formatting in that paragraph is
-  collapsed (unchanged paragraphs are untouched).
-- Merged table cells serialize with repeated text.
-- Only `.docx` is supported.
-
-## 4. Estimated Free-Model Capacity Used
+## Estimated Free-Model Capacity Used
 - Usage quotas are not exposed by the CLI; 0 provider credentials configured.
 - Work used local commands, local Python libraries, and local tests only.
-- No paid service was invoked; no manuscript content left the machine.
+- No paid service was invoked; no LanguageTool download; no manuscript content left the machine.
 
-## 5. Exact Instruction To Resume (Day 3)
+## Resume Instructions (Day 5)
 Paste this to continue:
 
-> Proceed with DAY 3 only. Implement the local grammar and proofreading agent: spelling, punctuation,
-> grammar, articles, prepositions, subject-verb agreement, tense, and sentence-construction checks
-> using free, locally executable tooling (e.g., LanguageTool where license permits, plus deterministic
-> rules). Emit reviewable suggestions rather than silent rewrites, keep correct sentences unchanged,
-> and produce before/after comparisons. Add curated regression tests (including no-change cases).
-> Keep all processing local and free; add no paid services or API keys. Run tests, then update
-> CHANGELOG.md, PROJECT_STATUS.md, and DAY_COMPLETION_REPORT.md. Do not start Day 4.
+> Proceed with DAY 5 only. Implement local AI integration and lightweight orchestration:
+> evaluate hardware-appropriate open-weight models available locally (Ollama/llama.cpp-compatible
+> or Transformers), build a local-only inference interface with an offline privacy guard, and
+> coordinate the existing proofreading/polishing agents without a heavy framework. Provide graceful
+> degradation when no local model is configured, and never call paid or remote services. Use mocks
+> for tests so the suite stays offline. Run tests, then update CHANGELOG.md, PROJECT_STATUS.md, and
+> DAY_COMPLETION_REPORT.md. Do not start Day 6.
