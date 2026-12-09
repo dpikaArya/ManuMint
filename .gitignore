@@ -33,6 +33,11 @@ Thumbs.db
 data/runtime/
 data/outputs/
 *.log
+manumint_backups/
+
+# Local manuscripts / generated fixtures (never commit confidential content)
+*.docx
+!docs/**/*.docx
 
 # Model caches (large/local)
 models/

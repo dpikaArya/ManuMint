@@ -20,6 +20,9 @@ DOCX -> [Ingestion & Preservation] -> Document Model (structured)
 ## Layers
 1. **IO Layer (`manumint.io`)**
    - DOCX ingestion, structured document model, backup, reconstruction/export.
+   - Reads the body in order (paragraphs + tables); classifies headings, captions, and references.
+   - Backups are hash-verified. Export rebuilds from a fresh source copy and applies only changed
+     block text, preserving styles/formatting and refusing to overwrite the source.
    - Must preserve structure/formatting; round-trip fidelity is a hard requirement.
 
 2. **Core Layer (`manumint.core`)**

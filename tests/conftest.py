@@ -6,5 +6,7 @@ import sys
 from pathlib import Path
 
 SRC = Path(__file__).resolve().parents[1] / "src"
-if str(SRC) not in sys.path:
-    sys.path.insert(0, str(SRC))
+TESTS = Path(__file__).resolve().parent
+for entry in (SRC, TESTS):
+    if str(entry) not in sys.path:
+        sys.path.insert(0, str(entry))

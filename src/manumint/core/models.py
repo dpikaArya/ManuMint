@@ -24,11 +24,18 @@ class BlockKind(StrEnum):
 
 @dataclass
 class Block:
-    """A structural unit of a manuscript, preserved as close to source as possible."""
+    """A structural unit of a manuscript, preserved as close to source as possible.
+
+    ``style_name`` records the source paragraph style (when available) so
+    reconstruction can preserve formatting. ``meta`` holds non-essential
+    structural hints such as table dimensions or body position.
+    """
 
     kind: BlockKind
     text: str
     index: int
+    style_name: str | None = None
+    meta: dict[str, object] = field(default_factory=dict)
 
 
 @dataclass
