@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Local, free, agentic AI system for scientific manuscript language improvement (minimal intervention)."
 readme = "README.md"
 requires-python = ">=3.11"
-license = "MIT"
+license = "Apache-2.0"
 authors = [{ name = "ManuMint Contributors" }]
 dependencies = []
 

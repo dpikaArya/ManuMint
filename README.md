@@ -60,7 +60,7 @@ python -m pytest -q
 - Sample/test data in this repo must be synthetic or non-confidential.
 
 ## License
-TBD (to be set to a permissive open-source license with project owner confirmation). No proprietary dependencies.
+Apache License 2.0 — see `LICENSE`. Permissive open-source; no proprietary dependencies.
 
 ## Development Workflow
 Work is delivered in 10 daily phases with tests and checkpoints. See `docs/ROADMAP_10_DAY.md` and `DAY_COMPLETION_REPORT.md`.
