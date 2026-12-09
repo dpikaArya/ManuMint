@@ -1,20 +1,24 @@
 """Editing modes and lightweight agent orchestration.
 
 Composes the local text agents for the selected editing mode and returns
-reviewable suggestions. The source document is never mutated.
+reviewable suggestions. Integrity checks gate edits that would alter numbers,
+units, statistics, or citations. The source document is never mutated.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from manumint.agents.base import BaseTextAgent
 from manumint.agents.journal import JournalLanguageAgent, JournalProfile
+from manumint.agents.local_model import LocalModelAgent
 from manumint.agents.polishing import PolishingAgent
 from manumint.agents.proofreading import ProofreadingAgent
 from manumint.core.config import EditingMode, ManuMintConfig
 from manumint.core.models import Document, Suggestion, SuggestionKind
-from manumint.utils.validate import citations_preserved, numbers_preserved
+from manumint.inference.runtime import LocalRuntime, build_local_runtime
+from manumint.integrity.checks import IntegrityChecker
+from manumint.integrity.models import IntegrityIssue, IntegrityReport
 
 
 @dataclass(frozen=True)
@@ -24,6 +28,9 @@ class EditingResult:
     mode: EditingMode
     agents: tuple[str, ...]
     suggestions: tuple[Suggestion, ...]
+    integrity: IntegrityReport = field(default_factory=IntegrityReport)
+    rejected: tuple[IntegrityIssue, ...] = ()
+    notes: tuple[str, ...] = ()
 
 
 def _combine_kind(kinds: list[SuggestionKind]) -> SuggestionKind:
@@ -41,13 +48,31 @@ class EditingSession:
         self,
         config: ManuMintConfig | None = None,
         journal_profile: JournalProfile | None = None,
+        *,
+        local_runtime: LocalRuntime | None = None,
+        integrity_checker: IntegrityChecker | None = None,
     ) -> None:
         self.config = config if config is not None else ManuMintConfig()
         mode = self.config.editing_mode
+        notes: list[str] = []
 
         agents: list[BaseTextAgent] = [ProofreadingAgent()]
         if mode in {EditingMode.ACADEMIC_POLISHING, EditingMode.JOURNAL_SPECIFIC}:
             agents.append(PolishingAgent())
+
+        runtime = local_runtime
+        if runtime is None and self.config.use_local_model:
+            runtime = build_local_runtime(self.config.model)
+        if runtime is not None:
+            local_agent = LocalModelAgent(runtime)
+            if local_agent.available:
+                agents.append(local_agent)
+                notes.append(f"Local model enabled: {local_agent.label}")
+            else:
+                notes.append(f"Local model skipped (unavailable): {local_agent.label}")
+        elif self.config.use_local_model:
+            notes.append("Local model skipped: no local runtime configured")
+
         if mode is EditingMode.JOURNAL_SPECIFIC:
             if journal_profile is None:
                 raise ValueError(
@@ -57,6 +82,8 @@ class EditingSession:
             agents.append(JournalLanguageAgent(journal_profile))
 
         self.agents: tuple[BaseTextAgent, ...] = tuple(agents)
+        self.notes: tuple[str, ...] = tuple(notes)
+        self.checker = integrity_checker if integrity_checker is not None else IntegrityChecker()
 
     @property
     def agent_names(self) -> tuple[str, ...]:
@@ -64,6 +91,8 @@ class EditingSession:
 
     def propose(self, document: Document) -> EditingResult:
         suggestions: list[Suggestion] = []
+        integrity_issues: list[IntegrityIssue] = []
+        rejected: list[IntegrityIssue] = []
 
         for block in document.blocks:
             applicable = [agent for agent in self.agents if block.kind in agent.block_kinds]
@@ -86,9 +115,11 @@ class EditingSession:
 
             if text == block.text:
                 continue
-            if not numbers_preserved(block.text, text):
-                continue
-            if not citations_preserved(block.text, text):
+
+            report = self.checker.check_change(block.text, text, block.index)
+            integrity_issues.extend(report.issues)
+            if report.blocking:
+                rejected.extend(report.errors)
                 continue
 
             suggestions.append(
@@ -102,8 +133,14 @@ class EditingSession:
                 )
             )
 
+        integrity_issues.extend(self.checker.check_document(document).issues)
+        integrity = IntegrityReport(tuple(dict.fromkeys(integrity_issues)))
+
         return EditingResult(
             mode=self.config.editing_mode,
             agents=self.agent_names,
             suggestions=tuple(suggestions),
+            integrity=integrity,
+            rejected=tuple(dict.fromkeys(rejected)),
+            notes=self.notes,
         )

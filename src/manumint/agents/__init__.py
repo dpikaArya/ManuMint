@@ -2,6 +2,7 @@
 
 from manumint.agents.base import BaseTextAgent, ReviewResult, TextEditingAgent, match_case
 from manumint.agents.journal import JournalLanguageAgent, JournalProfile
+from manumint.agents.local_model import LocalModelAgent
 from manumint.agents.polishing import PolishingAgent
 from manumint.agents.proofreading import ProofreadingAgent
 
@@ -9,6 +10,7 @@ __all__ = [
     "BaseTextAgent",
     "JournalLanguageAgent",
     "JournalProfile",
+    "LocalModelAgent",
     "PolishingAgent",
     "ProofreadingAgent",
     "ReviewResult",

@@ -61,7 +61,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.mode == EditingMode.JOURNAL_SPECIFIC.value:
         terms = _parse_terms(args.journal_term)
         if not terms:
-            parser.error("journal_specific mode requires at least one --journal-term SOURCE=TARGET.")
+            parser.error(
+                "journal_specific mode requires at least one --journal-term SOURCE=TARGET."
+            )
         profile = JournalProfile(preferred_terms=terms)
 
     session = EditingSession(config, journal_profile=profile)

@@ -51,7 +51,9 @@ def main(argv: list[str] | None = None) -> int:
     inspect_parser = subparsers.add_parser("inspect", help="List extracted blocks.")
     inspect_parser.add_argument("source", type=Path)
 
-    roundtrip_parser = subparsers.add_parser("roundtrip", help="Back up and export a preserved copy.")
+    roundtrip_parser = subparsers.add_parser(
+        "roundtrip", help="Back up and export a preserved copy."
+    )
     roundtrip_parser.add_argument("source", type=Path)
     roundtrip_parser.add_argument("destination", type=Path)
 

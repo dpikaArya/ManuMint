@@ -20,7 +20,7 @@ Improve scientific English while preserving the author's original voice, structu
 3. **Journal-specific language editing** — language/format checks against user-provided journal guidelines (no invented requirements).
 
 ## Project Status
-See `PROJECT_STATUS.md` and `docs/ROADMAP_10_DAY.md`. Current phase: **Day 4 (proofreading + academic polishing + editing modes) complete**; Day 5 not started.
+See `PROJECT_STATUS.md` and `docs/ROADMAP_10_DAY.md`. Current phase: **Day 6 (local AI + integrity/consistency agents) complete**; Day 7 not started.
 
 ## Repository Layout
 ```
@@ -29,6 +29,8 @@ ManuMint/
   src/manumint/         # Application source
     core/               # Config, models, pipeline/orchestration
     agents/             # Editing/review agents (minimal, integrity, compliance, etc.)
+    inference/          # Hardware assessment + loopback-only local runtimes
+    integrity/          # Numeric/unit/stat/citation guards + consistency checks
     io/                 # DOCX ingestion/reconstruction/export
     ui/                 # Local review interface (later phase)
     utils/              # Shared utilities (logging, diff, validation)
@@ -118,14 +120,80 @@ python scripts/proofread.py manuscript.docx --mode journal_specific --journal-te
 Guarantees:
 - Processing is fully local; no LanguageTool download, network call, or paid service is used.
 - Tables, reference lists, and headings are left untouched.
-- Suggestions that would change numeric tokens or bracketed citations are rejected.
+- Suggestions that would change numbers, units, statistics, or citations are rejected.
 - Correct sentences are returned unchanged (no suggestion is emitted).
 
+## Local AI Integration & Orchestration (Day 5)
+ManuMint can optionally use a model that is already installed on the machine. No model is
+downloaded, and no remote endpoint is accepted.
+
+- **Hardware assessment:** CPU count, system memory, and optional `nvidia-smi` detection.
+- **Model guidance:** conservative parameter budget and installed-model recommendation.
+- **Ollama adapter:** loopback-only (`127.0.0.1` / `localhost` / `::1`); rejects remote hosts,
+  credentials, paths, and non-HTTP endpoints.
+- **Command adapter:** runs a local executable (for example a llama.cpp CLI) with the prompt on
+  stdin; rejects network helper executables and URL arguments.
+- **Graceful degradation:** when no runtime/model is configured or available, the deterministic
+  proofreading/polishing agents still run and the session records a skip note.
+
+```python
+from manumint.core.config import EditingMode, ManuMintConfig, ModelConfig
+from manumint.core.session import EditingSession
+
+config = ManuMintConfig(
+    editing_mode=EditingMode.ACADEMIC_POLISHING,
+    use_local_model=True,
+    model=ModelConfig(runtime="ollama", model_name="llama3.2:latest"),
+)
+result = EditingSession(config).propose(document)
+print(result.agents)   # e.g. ('proofreading', 'polishing', 'local_model')
+print(result.notes)
+```
+
+Local inspection helper:
+```powershell
+python scripts/local_check.py
+python scripts/local_check.py --runtime ollama --model llama3.2:latest
+python scripts/local_check.py --runtime ollama --model llama3.2:latest `
+    --generate "The results shows a clear trend in 42 samples."
+```
+
+## Scientific Integrity & Consistency (Day 6)
+Every proposed edit passes integrity checks before it becomes a suggestion:
+
+- **Blocking (error):** numbers, units, statistical expressions, numeric citations, and
+  author-year citations must be unchanged. Violations are rejected and recorded in
+  `EditingResult.rejected`.
+- **Flags (warning):** negation changes, direction/comparison flips, modality changes,
+  quantity changes, causal language changes, and significance language changes.
+- **Document checks:** abbreviation conflicts, abbreviations used before definition,
+  inconsistent term variants, missing/duplicate/unreferenced figure and table labels.
+
+```python
+from manumint.integrity import check_document
+
+report = check_document(document)
+for issue in report.issues:
+    print(issue.severity, issue.code, issue.message)
+print("blocking:", report.blocking)
+```
+
+Command-line helper:
+```powershell
+python scripts/integrity_check.py manuscript.docx
+python scripts/integrity_check.py manuscript.docx --mode academic_polishing
+```
+
+Integrity errors do not silently rewrite anything: they block unsafe suggestions and remain
+visible for review. Document-level findings are attached to `EditingResult.integrity`.
 
 ## Offline / Privacy Guarantee (Application Design)
 - The application uses local libraries and local model runtimes only.
-- No network calls are made for manuscript processing.
-- Model downloads (if any, in later phases) are a separate, explicit user action; default workflow assumes models are already available locally.
+- No outbound network calls are made for manuscript processing.
+- Local inference uses loopback only; remote hosts, credentials, and network helper
+  executables are rejected by the runtime guard.
+- Model downloads (if any) are a separate, explicit user action; ManuMint never downloads a
+  model during manuscript processing.
 - Sample/test data in this repo must be synthetic or non-confidential.
 
 ## License

@@ -95,3 +95,21 @@ def test_correct_document_yields_no_suggestions() -> None:
     )
     result = _session(EditingMode.ACADEMIC_POLISHING).propose(document)
     assert result.suggestions == ()
+
+
+def test_session_reports_document_level_integrity() -> None:
+    document = Document(
+        blocks=[
+            Block(BlockKind.PARAGRAPH, "As shown in Figure 2, teh trend is clear.", 0),
+            Block(BlockKind.PARAGRAPH, "Soil organic carbon (SOC) was measured.", 1),
+            Block(BlockKind.PARAGRAPH, "Soil organic matter (SOC) was also measured.", 2),
+        ]
+    )
+    result = _session(EditingMode.PROOFREADING).propose(document)
+
+    assert result.suggestions
+    assert result.integrity.blocking is True
+    assert {issue.code.value for issue in result.integrity.issues} >= {
+        "abbreviation_conflict",
+        "missing_figure_or_table",
+    }

@@ -4,6 +4,39 @@ All notable changes to ManuMint are documented here. Format loosely follows Keep
 
 ## [Unreleased]
 
+### Added — Day 6 (Scientific Integrity & Consistency)
+- `manumint.integrity` package: `IntegrityIssue`, `IntegrityReport`, `Severity`,
+  `IssueCode`, `check_change`, `check_document`, and `IntegrityChecker`.
+- Blocking checks for changed numbers, units, statistical expressions, numeric citations,
+  and author-year citations.
+- Meaning-flag checks for negation, direction/comparison, modality, quantity, causal
+  language, and significance language.
+- Document checks for abbreviation conflicts, abbreviations used before definition,
+  inconsistent term variants, and missing/duplicate/unreferenced figure/table labels.
+- `EditingSession` now attaches `integrity`, `rejected`, and `notes` to `EditingResult`
+  and blocks unsafe suggestions before offering them.
+- Extended `manumint.utils.validate` with unit, statistic, and author-year citation tokens.
+- `scripts/integrity_check.py`: read-only document/suggestion integrity report.
+- Tests: adversarial numeric/unit/stat/citation cases, meaning flags, consistency fixtures.
+
+### Added — Day 5 (Local AI Integration & Orchestration)
+- `manumint.inference.hardware`: local CPU/memory/optional GPU detection, parameter-budget
+  recommendation, and installed-model selection.
+- `manumint.inference.runtime`: `OllamaRuntime` (loopback-only HTTP) and `CommandRuntime`
+  (local executable with prompt on stdin), plus `build_local_runtime`.
+- Strict offline guard: rejects remote hosts, credentials, URL arguments, and network helper
+  executables; no model download occurs.
+- `manumint.agents.local_model.LocalModelAgent`: optional local-model revisions with
+  graceful degradation and output cleanup.
+- `EditingSession` optionally composes the local model after deterministic agents and records
+  enable/skip notes.
+- `ModelConfig` gained loopback host, command, and timeout settings; `ManuMintConfig` gained
+  explicit `use_local_model` opt-in.
+- `scripts/local_check.py`: hardware assessment, model availability, and optional synthetic
+  local generation.
+- Tests: loopback guard, mocked Ollama/command runtimes, hardware recommendations, local-agent
+  behavior, and local-model session integration.
+
 ### Added — Day 4 (Academic Polishing & Editing Modes)
 - `manumint.agents.polishing.PolishingAgent`: conservative clarity/concision rules
   (`in order to` → `to`, `prior to` → `before`, `utilize` → `use`, and similar).

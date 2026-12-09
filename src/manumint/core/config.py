@@ -34,17 +34,25 @@ class PrivacyConfig:
 class ModelConfig:
     """Local inference configuration.
 
-    ``runtime`` is a local runtime identifier (e.g. ``ollama``, ``llama.cpp``,
-    ``transformers``). No API keys or remote endpoints are permitted.
+    ``runtime`` is a local runtime identifier (``ollama`` or ``command`` for a
+    llama.cpp-style executable). ``host`` must be a loopback address. No API
+    keys or remote endpoints are permitted.
     """
 
     runtime: str | None = None
     model_name: str | None = None
+    host: str = "http://127.0.0.1:11434"
+    command: tuple[str, ...] = ()
+    timeout_s: float = 120.0
 
     def __post_init__(self) -> None:
         for value in (self.runtime, self.model_name):
             if value and ("://" in value or "api_key" in value.lower()):
                 raise ValueError("ModelConfig must describe a local runtime/model.")
+        command = tuple(str(part) for part in self.command)
+        object.__setattr__(self, "command", command)
+        if self.timeout_s <= 0:
+            raise ValueError("timeout_s must be positive.")
 
 
 @dataclass(frozen=True)
@@ -55,3 +63,4 @@ class ManuMintConfig:
     privacy: PrivacyConfig = field(default_factory=PrivacyConfig)
     model: ModelConfig = field(default_factory=ModelConfig)
     minimal_intervention: bool = True
+    use_local_model: bool = False

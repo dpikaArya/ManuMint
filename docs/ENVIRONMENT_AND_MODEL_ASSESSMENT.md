@@ -1,4 +1,4 @@
-﻿# Environment & Free-Model Assessment (Day 1)
+# Environment & Free-Model Assessment (Day 1)
 
 ## Development Environment (observed)
 - OS: Windows (win32), shell: PowerShell 5.1.
@@ -46,3 +46,17 @@ Free status must be confirmed per-account (provider listing/usage quota) before 
 ## Notes for Day 5 (Local AI)
 - Prefer hardware-aware selection; validate with `ollama` locally.
 - Provide graceful degradation when no local model is configured (rules-only modes still work).
+
+## Day 5 Validation (observed)
+- Detected hardware: Windows, 4 logical CPU cores, 15.8 GB system memory, no GPU reported.
+- Recommended tier: medium (up to ~8B parameters).
+- Local Ollama models present: `qwen2.5-coder:7b`, `nomic-embed-text:latest`,
+  `llama3.2:latest`.
+- `scripts/local_check.py` reported the runtime/model available and suggested
+  `qwen2.5-coder:7b` as the largest installed model within budget.
+- Real local generation with `llama3.2:latest` succeeded on a synthetic prompt:
+  "The results shows..." -> "The results show...".
+- A full `EditingSession` with `use_local_model=True` ran offline, added the `local_model`
+  agent after deterministic agents, preserved `42`, and returned no integrity issues.
+- Test suite uses fake runtimes/monkeypatched loopback responses, so automated runs stay
+  fully offline.

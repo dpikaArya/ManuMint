@@ -1,111 +1,139 @@
-# Day 3 & Day 4 Completion Report — ManuMint
+# Day 5 & Day 6 Completion Report — ManuMint
 
-_Date: 2026-12-09_ · _Phases: Day 3 (Grammar & Proofreading) + Day 4 (Academic Polishing &
-Editing Modes)_ · _Status: COMPLETE_
+_Date: 2026-12-09_ · _Phases: Day 5 (Local AI Integration & Orchestration) + Day 6
+(Scientific Integrity & Consistency Agents)_ · _Status: COMPLETE_
 
-## Part A — Day 3: Grammar & Proofreading Agent
+## Part A — Day 5: Local AI Integration & Orchestration
 
 ### What Was Created
-- `src/manumint/agents/base.py`
-  - `BaseTextAgent` contract: reviews one block, emits one reviewable whole-block suggestion.
-  - `ReviewResult`, `TextEditingAgent` protocol, `match_case` helper.
-  - Numeric-preservation guard: a suggestion is dropped if numeric tokens change.
-- `src/manumint/agents/proofreading.py`
-  - Curated spelling map (~70 common misspellings) with case preservation.
-  - Multiword corrections (`could of` → `could have`, etc.).
-  - Repeated-word removal with legitimate-exception list (`had had`, `that that`).
-  - a/an article correction with vowel/silent-h/“you-sound” handling.
-  - Preposition fixes (`depend of` → `depend on`, `based off` → `based on`, `associated to`
-    → `associated with`, `in the basis of` → `on the basis of`, `despite of` → `despite`).
-  - Tense fixes (`have showed` → `have shown`, `was showed` → `was shown`, `has be` → `has been`).
-  - Plural subject-verb agreement (`the results shows` → `the results show`).
-  - Punctuation spacing (space before punctuation removed; space after comma/semicolon/colon added).
-  - Conservative paragraph-start capitalization with scientific lowercase exceptions
-    (`pH`, `p53`, `mRNA`, `e.g.`, etc.).
-  - Skips headings, tables, and reference lists.
-- `src/manumint/utils/compare.py`
-  - Word-level inline diff (`[-deleted-]`, `{+added+}`) and `format_before_after`.
-- `src/manumint/utils/validate.py`
-  - Numeric and bracketed-citation token extraction/preservation checks.
+- `src/manumint/inference/hardware.py`
+  - `HardwareProfile` / `GpuInfo`: CPU count, system memory (Windows, Linux, macOS), optional
+    NVIDIA GPU detection via local `nvidia-smi`.
+  - `ModelRecommendation` + `recommend_model`: conservative parameter budget by memory/GPU.
+  - `select_model_for_hardware`: picks the largest installed model within budget.
+  - `format_hardware_summary`.
+- `src/manumint/inference/runtime.py`
+  - `ensure_loopback_endpoint`: only `http` on `127.0.0.0/8`, `localhost`, or `::1`; rejects
+    credentials, paths, queries, fragments, and remote hosts.
+  - `OllamaRuntime`: local `/api/tags` discovery and `/api/generate` inference; verifies the
+    requested model is installed; maps connection/JSON/empty-output failures to typed errors.
+  - `CommandRuntime`: runs a local executable with the prompt on stdin; rejects network helper
+    executables and URL arguments; handles missing executables, nonzero exits, and timeouts.
+  - `build_local_runtime`: factory for `ollama` or `command` / `llama.cpp` settings.
+- `src/manumint/agents/local_model.py`
+  - `LocalModelAgent`: prompt includes explicit preservation instructions and manuscript tags;
+    cleans code fences/labels; returns a reviewable suggestion or unchanged text.
+  - Graceful degradation when unavailable or when generation fails.
+- `src/manumint/core/config.py`
+  - `ModelConfig` gained `host`, `command`, and `timeout_s`; `ManuMintConfig` gained explicit
+    `use_local_model` (default `False`).
+- `src/manumint/core/session.py`
+  - Optional local model runs after deterministic agents (before user-supplied journal terms).
+  - Enable/skip state is recorded in `EditingResult.notes`; nothing crashes when no model is
+    configured.
+- `scripts/local_check.py`
+  - Prints hardware, recommendation, runtime/model availability, installed Ollama models,
+    suggested in-budget model, and optional synthetic generation.
 
-### Design note (free/local constraint)
-LanguageTool was **not** bundled: the practical Python wrapper downloads a Java engine and
-can require network/server setup. To keep the application fully local, free, and dependency-light,
-Day 3 uses deterministic high-precision rules. The agent contract allows a local LanguageTool
-backend to be added later without changing the pipeline.
+### Tests (Day 5)
+- `tests/test_hardware.py` (5): memory tiers, GPU budget, model selection, summary.
+- `tests/test_runtime.py` (17): loopback acceptance/rejection, mocked Ollama discovery/generation,
+  missing model/daemon, invalid JSON, command runtime success/failure/missing executable,
+  network-helper rejection, factory behavior.
+- `tests/test_local_model.py` (10): output cleaning, unavailable/error degradation, session
+  composition/notes, and blocking of numeric/unit-changing local edits.
+- `tests/test_config.py` (+2): local-model opt-in, command normalization, metadata validation.
 
-### Tests (Day 3)
-- `tests/test_proofreading.py`: 28 tests (spelling, articles, prepositions, tense, agreement,
-  punctuation, capitalization, no-change, multi-fix merge, number preservation, protected blocks).
-- `tests/test_compare.py`: 3 tests (equal text, deletions/additions, before/after view).
+### Day 5 Manual Validation
+- Detected hardware: Windows, 4 logical cores, 15.8 GB RAM, no GPU reported.
+- Recommended tier: medium (up to ~8B).
+- Installed Ollama models: `qwen2.5-coder:7b`, `nomic-embed-text:latest`, `llama3.2:latest`;
+  suggested in-budget model: `qwen2.5-coder:7b`.
+- Real local generation with `llama3.2:latest` on a synthetic prompt:
+  "The results shows a clear trend in 42 samples." -> "The results show a clear trend in 42 samples."
+- Full session run with `use_local_model=True`:
+  - agents: `('proofreading', 'polishing', 'local_model')`
+  - proposal preserved `42`; no rejected edits; no integrity issues.
+- No download and no remote endpoint was used.
 
 ---
 
-## Part B — Day 4: Academic Polishing Agent & Editing Modes
+## Part B — Day 6: Scientific Integrity & Consistency Agents
 
 ### What Was Created
-- `src/manumint/agents/polishing.py`
-  - Conservative clarity/concision rules: `in order to`→`to`, `due to the fact that`→`because`,
-    `prior to`→`before`, `subsequent to`→`after`, `the majority of`→`most`,
-    `a large number of`→`many`, `has the ability to`→`can`, `whether or not`→`whether`,
-    `with regard to`→`regarding`, nominalizations (`conducted an analysis of`→`analyzed`),
-    `utilize`→`use` forms. Suggestions only; tables/references untouched.
-- `src/manumint/agents/journal.py`
-  - `JournalProfile(preferred_terms=...)`: user-supplied terminology only.
-  - `JournalLanguageAgent`: case-preserving word-boundary substitution, kind `compliance`.
-  - Raises on empty source/target terms. No inferred or invented journal rules.
+- `src/manumint/integrity/models.py`
+  - `Severity` (`info`/`warning`/`error`), `IssueCode`, `IntegrityIssue`, `IntegrityReport`.
+  - `IntegrityReport.blocking`, `.ok`, `.errors`, `.warnings`, `.for_block`, `.merge`,
+    `.deduplicated`.
+- `src/manumint/integrity/checks.py`
+  - `check_change(original, proposed)`:
+    - **Blocking errors:** numeric tokens, measured units, statistical expressions
+      (`p < 0.05`, `n = 42`, `95% CI`), numeric citations, author-year citations.
+    - **Warnings:** negation count, direction/comparison terms, modality, quantity language,
+      causal vs associative language, significance language.
+  - `check_document(document)`:
+    - Abbreviation defined with conflicting expansions (error).
+    - Abbreviation used before definition (warning); defined but unused (info).
+    - Inconsistent term variants (`data set`/`dataset`, `e-mail`/`email`, etc.) (warning).
+    - Missing referenced figure/table (error), duplicate captions (error), unreferenced
+      caption (warning).
+  - `IntegrityChecker`: facade for change, document, and combined checks.
+- `src/manumint/utils/validate.py`
+  - Added `unit_tokens`, `units_preserved`, `stats_tokens`, `stats_preserved`; expanded
+    `citation_tokens` to include numeric, parenthetical author-year, and narrative citations.
 - `src/manumint/core/session.py`
-  - `EditingSession` with three distinct modes:
-    1. `proofreading` → proofreading agent.
-    2. `academic_polishing` → proofreading + polishing.
-    3. `journal_specific` → proofreading + polishing + user-supplied journal terms.
-  - Sequential per-block composition; merged reasons; combined suggestion kind
-    (compliance > clarity > grammar); numbers and citations preserved; source never mutated.
-  - `EditingResult` carries mode, agent names, and suggestions.
-- `scripts/proofread.py`: read-only local runner printing mode, agents, and before/after diffs.
-- Lazy orchestration export in `core/__init__` to avoid an import cycle with agents.
+  - Runs `check_change` on every candidate proposal; blocking reports prevent the suggestion
+    and populate `EditingResult.rejected`.
+  - Document checks populate `EditingResult.integrity`; warnings from accepted suggestions are
+    retained.
+- `scripts/integrity_check.py`: read-only DOCX report; optional `--mode` also checks proposals.
 
-### Tests (Day 4)
-- `tests/test_polishing.py`: 9 tests (phrase replacements, utilize, no-change, protected blocks,
-  suggestion kind, number preservation).
-- `tests/test_session.py`: 8 tests (mode composition, distinctness, journal term application,
-  journal profile requirement, protected blocks, source immutability, no-change document).
+### Tests (Day 6)
+- `tests/test_validate.py` (6): numeric ordering, measurements, unit changes, stats, citation
+  styles, author-year changes.
+- `tests/test_integrity.py` (16): safe polish, blocking numeric/unit/stat/citation changes,
+  all meaning flags, abbreviation conflict/use-before-definition/unused, term variants,
+  missing/duplicate/unreferenced labels, valid figure reference, combined checker.
+- `tests/test_session.py` (+1): session attaches document-level blocking integrity issues.
+
+### Day 6 Manual Validation
+`scripts/integrity_check.py` on a synthetic DOCX reported:
+- `abbreviation_conflict`: `SOC` expanded as both "soil organic carbon" and "soil organic matter".
+- `missing_figure_or_table`: `Figure 2` referenced but no matching caption.
+- `unreferenced_figure_or_table`: `Figure 1` caption without an in-text reference.
+- Exit status `1` because blocking errors were present.
 
 ---
 
 ## Overall Test Results
-Tooling: local venv, editable install, `pytest`, `ruff`, manual script run.
+Tooling: local venv, editable install, `pytest`, `ruff`.
 
 ```
-83 passed in ~1.9s
-ruff check src tests -> All checks passed.
+142 passed in ~4s
+ruff check src tests scripts -> All checks passed.
 
-backup 4 · cli 3 · compare 3 · config 5 · docx_ingest 8 · docx_roundtrip 10
-guards 2 · models 3 · polishing 9 · proofreading 28 · session 8
+backup 4 · cli 3 · compare 3 · config 7 · docx_ingest 8 · docx_roundtrip 10
+guards 2 · hardware 5 · integrity 17 · local_model 11 · models 3 · polishing 9
+proofreading 28 · runtime 17 · session 9 · validate 6
 ```
-
-Manual run on a synthetic DOCX (`scripts/proofread.py`):
-- proofreading: fixed `teh`, `results shows`, and `have showed`; left correct sentence unchanged.
-- academic: additionally `In order to`→`To` and `utilized`→`used`; source file unchanged.
-- Word-level diff rendered as `[-teh-] {+The+} results [-shows-] {+show+} a clear trend.`
 
 ## What Remains Incomplete
-Day 5–10 (by design): local model inference and orchestration hardening, integrity/consistency
-agents, journal guideline parsing/compliance checklist, review UI, reporting/evaluation,
-integration/release.
+Day 7–10 (by design): journal guideline parsing/compliance checklist, review/apply UI and
+export gating, reporting/evaluation/audit, and final integration/release.
 
 ## Estimated Free-Model Capacity Used
 - Usage quotas are not exposed by the CLI; 0 provider credentials configured.
-- Work used local commands, local Python libraries, and local tests only.
-- No paid service was invoked; no LanguageTool download; no manuscript content left the machine.
+- Day 5/6 implementation used local commands, local Python libraries, and local tests only.
+- Local inference used an already installed Ollama model on synthetic text only.
+- No paid service or remote inference was invoked.
 
-## Resume Instructions (Day 5)
+## Resume Instructions (Day 7)
 Paste this to continue:
 
-> Proceed with DAY 5 only. Implement local AI integration and lightweight orchestration:
-> evaluate hardware-appropriate open-weight models available locally (Ollama/llama.cpp-compatible
-> or Transformers), build a local-only inference interface with an offline privacy guard, and
-> coordinate the existing proofreading/polishing agents without a heavy framework. Provide graceful
-> degradation when no local model is configured, and never call paid or remote services. Use mocks
-> for tests so the suite stays offline. Run tests, then update CHANGELOG.md, PROJECT_STATUS.md, and
-> DAY_COMPLETION_REPORT.md. Do not start Day 6.
+> Proceed with DAY 7 only. Implement the journal compliance agent strictly from user-provided
+> guideline documents: ingest local text/DOCX guidelines, extract only explicitly stated
+> requirements (abstract, headings, keywords, spelling, reference format), generate a checklist,
+> and flag unknown/unparseable requirements rather than inventing rules. Integrate the compliance
+> agent with the existing editing session and integrity checks without remote services. Use
+> synthetic guideline fixtures in tests. Run tests, then update CHANGELOG.md, PROJECT_STATUS.md,
+> and DAY_COMPLETION_REPORT.md. Do not start Day 8.
