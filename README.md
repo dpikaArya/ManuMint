@@ -1,6 +1,6 @@
 # ManuMint
 
-**ManuMint** is a fully local, free, agentic AI system for scientific manuscript language improvement.
+**ManuMint** is a fully local, agentic AI system for scientific manuscript language improvement.
 
 ## Mission
 Improve scientific English while preserving the author's original voice, structure, and scientific meaning. Manuscript content is processed locally and is never uploaded to external servers by the application.
