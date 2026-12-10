@@ -76,7 +76,34 @@ ManuMint does not issue PASS when known unresolved grammar errors remain.
 
 When "Learn from my decisions" is enabled in Quick Text Mode, ManuMint stores suggestion decisions
 (accepted/rejected/modified) locally to improve future suggestions. It does **not** store full
-pasted passages unnecessarily. You can turn learning off at any time.
+pasted passages or manuscripts unnecessarily. You can turn learning off at any time.
+
+In Document Mode, accepted/rejected decisions can be recorded into the local learning profile when
+you export or run final quality validation.
+
+## ManuMint Intelligence Centre
+
+Open **ManuMint Intelligence Centre** to view:
+- Author writing profile / learned preferences
+- Learned grammar/error patterns
+- Accepted and rejected corrections
+- Learning history
+- Benchmark performance
+- Model/rule version
+- Reset, backup, export, and delete controls
+
+All learning data stays local. You can delete records, export a JSON profile, back up the SQLite
+database, or reset the learning profile.
+
+## Final quality gate
+
+In **Quality Assessment**, use **Run final quality validation** to independently recheck the full
+corrected manuscript. The report includes sentences evaluated, issues detected, corrections
+accepted/rejected, unresolved issues, grammar/structure/integrity/formatting/voice notes, and a
+final status:
+- **PASS**: no known unresolved language errors detected by configured checks.
+- **REVIEW REQUIRED**: warnings/ambiguous issues need human review.
+- **FAIL**: known unresolved language or integrity errors remain.
 
 ## Privacy and local storage
 
