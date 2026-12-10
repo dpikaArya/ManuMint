@@ -20,7 +20,9 @@ Improve scientific English while preserving the author's original voice, structu
 3. **Journal-specific language editing** — language/format checks against user-provided journal guidelines (no invented requirements).
 
 ## Project Status
-See `PROJECT_STATUS.md` and `docs/ROADMAP_10_DAY.md`. Current phase: **Day 8 (journal compliance + author review) complete**; Day 9 not started.
+See `PROJECT_STATUS.md` and `docs/ROADMAP_10_DAY.md`. Current phase: **Days 1–10 complete
+(v0.1.0)** — local pipeline, review workflow, compliance/integrity checks, reporting,
+benchmarking, and end-to-end tests.
 
 ## Repository Layout
 ```
@@ -33,6 +35,8 @@ ManuMint/
     integrity/          # Numeric/unit/stat/citation guards + consistency checks
     compliance/         # Guideline ingestion + traceable compliance checklists
     review/             # Diff review, decisions, rewrite flags, accepted export
+    reporting/          # Editing reports + append-only local audit history
+    evaluation/         # Synthetic benchmark dataset + regression metrics
     io/                 # DOCX ingestion/reconstruction/export
     ui/                 # Local review interface (later phase)
     utils/              # Shared utilities (logging, diff, validation)
@@ -48,9 +52,11 @@ Requirements: Python 3.11+ (tested with Python 3.14 in dev environment), Git.
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
-pip install -r requirements.txt
-pip install -e .
+pip install -e .[dev]
 ```
+
+`requirements.txt` and `requirements-dev.txt` are thin wrappers around `pyproject.toml` for
+environments that expect them (`pip install -r requirements-dev.txt` also works).
 
 Run tests:
 ```powershell
@@ -246,6 +252,50 @@ session = ReviewSession(document, result.suggestions).accept(0).reject(1)
 print(session.render_all())
 export_accepted(session, manuscript, "manuscript_reviewed.docx")
 ```
+
+## Reporting, Evaluation & Audit History (Day 9)
+Every pass can produce a local, serializable report and an append-only audit entry.
+
+- **Editing report:** accepted/rejected/pending counts, reason categories, minimal-intervention
+  change ratios, integrity outcomes, optional compliance outcomes, and before/after word metrics.
+- **Privacy-preserving:** suggestion text is redacted by default; SHA-256 hashes and character
+  lengths are always recorded. Use `--include-text` (or `include_text=True`) to keep text.
+- **Audit history:** JSON Lines appended to a local file, one report per line.
+- **Benchmark:** a synthetic 12-case dataset measures exact-match accuracy, false positives,
+  false negatives, mismatches, mean change ratio, and number/unit/stat/citation preservation.
+
+```powershell
+python scripts/report.py manuscript.docx --output manuscript_report.json
+python scripts/report.py manuscript.docx --accept-all --audit .manumint/audit.jsonl
+python scripts/benchmark.py
+python scripts/benchmark.py --strict --json-output benchmark.json
+python scripts/audit_history.py .manumint/audit.jsonl --last 5
+```
+
+`scripts/review.py` can write both artifacts in the same pass:
+
+```powershell
+python scripts/review.py manuscript.docx --mode academic_polishing --accept-all `
+    --output manuscript_reviewed.docx `
+    --report manuscript_report.json --audit .manumint/audit.jsonl
+```
+
+```python
+from manumint.evaluation import run_benchmark
+from manumint.reporting import AuditLog, build_editing_report
+
+report = build_editing_report(session, document, result)
+AuditLog(".manumint/audit.jsonl").append(report)
+
+benchmark = run_benchmark()
+assert benchmark.failed == 0 and benchmark.all_preserved
+```
+
+## Integration & Release (Day 10)
+- End-to-end coverage: DOCX in → review decisions → accepted-only export → re-ingestion.
+- The source DOCX hash is verified unchanged; accepted edits and units/numbers survive.
+- Full suite: **198 tests** passing, `ruff` clean; all automated runs are offline.
+- Version `0.1.0`; see `docs/RELEASE_v0.1.0.md`.
 
 ## Offline / Privacy Guarantee (Application Design)
 - The application uses local libraries and local model runtimes only.

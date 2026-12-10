@@ -6,6 +6,8 @@ Examples:
         --output manuscript_reviewed.docx
     python scripts/review.py manuscript.docx --guidelines guidelines.txt --interactive `
         --output manuscript_reviewed.docx
+    python scripts/review.py manuscript.docx --accept-all --output manuscript_reviewed.docx `
+        --report manuscript_report.json --audit .manumint/audit.jsonl
 
 The source manuscript is never modified. ``--output`` writes a fresh DOCX built
 from the source with accepted suggestions applied.
@@ -23,8 +25,14 @@ from manumint.agents.compliance import ComplianceAgent  # noqa: E402
 from manumint.agents.journal import JournalProfile  # noqa: E402
 from manumint.compliance import GuidelineError, format_report  # noqa: E402
 from manumint.core.config import EditingMode, ManuMintConfig  # noqa: E402
-from manumint.core.session import EditingSession  # noqa: E402
+from manumint.core.session import EditingResult, EditingSession  # noqa: E402
 from manumint.io import DocxManuscript  # noqa: E402
+from manumint.reporting import (  # noqa: E402
+    AuditError,
+    AuditLog,
+    build_editing_report,
+    format_editing_report,
+)
 from manumint.review import ReviewSession, export_accepted  # noqa: E402
 
 
@@ -36,6 +44,46 @@ def _parse_terms(values: list[str]) -> dict[str, str]:
         source, target = value.split("=", 1)
         terms[source] = target
     return terms
+
+
+def _write_report_artifacts(
+    args: argparse.Namespace,
+    session: ReviewSession,
+    manuscript: DocxManuscript,
+    result: EditingResult,
+) -> int:
+    if not (args.report or args.audit):
+        return 0
+    report = build_editing_report(
+        session,
+        manuscript.document,
+        result,
+        include_text=args.report_text,
+        document_name=manuscript.source.name,
+    )
+    try:
+        if args.report:
+            args.report.parent.mkdir(parents=True, exist_ok=True)
+            args.report.write_text(report.to_json() + "\n", encoding="utf-8")
+            print(f"Wrote report: {args.report}")
+        if args.audit:
+            audit_report = report
+            if args.audit_text and not args.report_text:
+                audit_report = build_editing_report(
+                    session,
+                    manuscript.document,
+                    result,
+                    include_text=True,
+                    document_name=manuscript.source.name,
+                )
+            path = AuditLog(args.audit).append(audit_report)
+            print(f"Appended audit entry: {path}")
+    except (OSError, AuditError) as exc:
+        print(f"Could not write report or audit log: {exc}", file=sys.stderr)
+        return 1
+    print()
+    print(format_editing_report(report))
+    return 0
 
 
 def _interactive(session: ReviewSession) -> ReviewSession:
@@ -97,6 +145,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--accept-all", action="store_true")
     parser.add_argument("--reject-all", action="store_true")
     parser.add_argument("--interactive", action="store_true", help="Prompt per pending suggestion.")
+    parser.add_argument("--report", type=Path, help="Write a JSON editing report to this path.")
+    parser.add_argument("--audit", type=Path, help="Append this pass to a JSONL audit history.")
+    parser.add_argument(
+        "--report-text",
+        action="store_true",
+        help="Include manuscript text in the JSON report (redacted by default).",
+    )
+    parser.add_argument(
+        "--audit-text",
+        action="store_true",
+        help="Include manuscript text in the audit entry (redacted by default).",
+    )
     args = parser.parse_args(argv)
 
     if args.accept_all and args.reject_all:
@@ -146,7 +206,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if not session.items:
         print("No suggestions to review.")
-        return 0
+        return _write_report_artifacts(args, session, manuscript, result)
 
     print()
     print(session.render_all())
@@ -179,6 +239,10 @@ def main(argv: list[str] | None = None) -> int:
         f"Decisions: accepted={summary.accepted}, rejected={summary.rejected}, "
         f"pending={summary.pending}, flagged={summary.flagged}"
     )
+
+    report_status = _write_report_artifacts(args, session, manuscript, result)
+    if report_status != 0:
+        return report_status
 
     if args.output is None:
         print("No --output specified; no file written.")

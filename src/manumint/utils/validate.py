@@ -102,8 +102,6 @@ _UNIT_ALTERNATIVES = (
     "‰",
     "ha",
     "Da",
-    "kJ",
-    "kg",
     "L",
     "l",
     "M",

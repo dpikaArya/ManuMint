@@ -3,6 +3,9 @@
 Each day is scoped to roughly equal effort. **Only the current day is implemented per session.**
 No phase is started until the previous day is verified and the owner gives explicit instruction.
 
+> **Status:** Days 1–10 are complete (v0.1.0). The per-session rule above described development
+> sequencing; this release was produced on explicit owner instruction to finish the roadmap.
+
 ## Cross-Cutting Constraints (all days)
 - Local processing only. No manuscript text leaves the machine.
 - Free/open-source software only. No paid APIs/models/services. No API keys.

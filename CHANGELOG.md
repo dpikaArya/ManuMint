@@ -4,6 +4,38 @@ All notable changes to ManuMint are documented here. Format loosely follows Keep
 
 ## [Unreleased]
 
+### Added — Day 10 (Integration, Validation & Release)
+- End-to-end test covering DOCX ingestion, review decisions, accepted-only export,
+  re-ingestion, report/audit generation, and the regression benchmark.
+- `tests/test_e2e.py` verifies the source DOCX hash is unchanged and preserved units survive.
+- Documentation updated for reporting, benchmarking, audit history, and release status.
+
+### Added — Day 9 (Reporting, Evaluation & Benchmarking)
+- `manumint.reporting` package: `EditingReport`, `SuggestionRecord`, `DecisionCounts`,
+  `IntegrityCounts`, `ComplianceCounts`, `WordMetrics`, `build_editing_report`,
+  `format_editing_report`, and `AuditLog` (append-only local JSONL).
+- Reports record accepted/rejected/pending counts, reason categories, minimal-intervention
+  change ratios, integrity outcomes, optional compliance outcomes, and before/after word metrics.
+- Privacy-preserving defaults: suggestion text is redacted; SHA-256 hashes and character
+  lengths are always stored. `include_text` opts in explicitly.
+- `manumint.evaluation` package: `BenchmarkCase`, `CaseResult`, `BenchmarkReport`,
+  `run_benchmark`, and a synthetic 12-case dataset shipped with the package.
+- Benchmark metrics: exact-match accuracy, false positives, false negatives, mismatches,
+  mean change ratio, and integrity preservation (numbers, units, statistics, citations).
+- `scripts/benchmark.py` (optional `--strict`, `--json`, `--dataset`) and
+  `scripts/audit_history.py` for local inspection.
+- `scripts/report.py` for standalone JSON reports; `scripts/review.py` gained `--report`,
+  `--audit`, `--report-text`, and `--audit-text`.
+- Tests: report construction/redaction/round-trip, audit append/read/validation, dataset
+  validation, benchmark regressions, and end-to-end behavior.
+
+### Changed — configuration cleanup
+- Removed the unused `PrivacyConfig.require_local_runtime` flag; `allow_network` remains the
+  enforced privacy contract.
+- Deduplicated repeated unit tokens in `manumint.utils.validate`.
+- `requirements.txt` and `requirements-dev.txt` now defer to `pyproject.toml` as the single
+  source of dependencies.
+
 ### Added — Day 8 (Author Review & Minimal-Intervention Validation)
 - `manumint.review` package: `ReviewSession`, `ReviewItem`, `ReviewSummary`,
   `RewriteAssessment`, `RewriteFlag`, and `assess_suggestion`.

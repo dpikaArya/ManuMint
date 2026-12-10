@@ -69,8 +69,21 @@ DOCX -> [Ingestion & Preservation] -> Document Model (structured)
    - Minimal-intervention validator flags broad rewrites, added/removed content, and
      sentence-structure changes. `scripts/review.py` exports accepted edits.
 
-8. **Utils (`manumint.utils`)**
-   - Logging, text diffing, validation helpers, safe path handling.
+8. **Reporting Layer (`manumint.reporting`)**
+   - `EditingReport` summarizes decisions, reason categories, rewrite ratios, integrity and
+     optional compliance outcomes, and before/after word metrics.
+   - Privacy-preserving: suggestion text is redacted by default; SHA-256 hashes and lengths
+     are always stored. Text is kept only on explicit opt-in.
+   - `AuditLog` appends reports to a local, schema-checked JSONL history.
+
+9. **Evaluation Layer (`manumint.evaluation`)**
+   - Synthetic benchmark dataset shipped as package data; strict loader validation.
+   - `run_benchmark` measures exact-match accuracy, false positives/negatives, mismatches,
+     change ratio, and number/unit/statistic/citation preservation.
+   - Fully offline and deterministic; used as a regression gate (`--strict`).
+
+10. **Utils (`manumint.utils`)**
+    - Logging, text diffing, validation helpers, safe path handling.
 
 ## Agent Responsibilities
 | Agent | Input | Output | Must NOT |
@@ -82,6 +95,8 @@ DOCX -> [Ingestion & Preservation] -> Document Model (structured)
 | Compliance | document + supplied guidelines | traceable checklist | invent/assume journal rules; rewrite text |
 | Integrity | original + proposed + document | pass/flag/block decisions | allow numeric/unit/stat/citation changes |
 | Review session | suggestions + decisions | accepted document + rewrite flags | mutate the source; apply rejected edits |
+| Reporting | session + result | serializable report + audit entry | store manuscript text by default; leak content |
+| Evaluation | synthetic cases | accuracy + preservation metrics | require network; use confidential data |
 | Orchestrator | document + config | ordered suggestion set + reports | bypass integrity gate |
 
 ## Data Flow & Invariants
@@ -96,6 +111,10 @@ DOCX -> [Ingestion & Preservation] -> Document Model (structured)
 - **Invariant 6:** Review decisions are explicit; only accepted suggestions enter the fresh
   accepted document, and the original source remains byte-for-byte untouched.
 - **Invariant 7:** Reconstruction preserves structure; unmatched/unsafe edits are rejected.
+- **Invariant 8:** Reports are valid JSON (`manumint-report/v1`); audit entries are append-only
+  and schema-checked. Suggestion text is redacted unless the caller opts in.
+- **Invariant 9:** Benchmark cases are synthetic; metrics are computed locally and never call
+  the network.
 
 ## Offline & Privacy Design
 - Local libraries and local model runtimes only (Ollama or llama.cpp-style commands).
@@ -104,12 +123,15 @@ DOCX -> [Ingestion & Preservation] -> Document Model (structured)
 - The runtime guard enforces loopback endpoints and rejects network helper executables.
 
 ## Test Strategy
-- **Unit tests:** config/models/agents/IO helpers/inference guards/integrity/compliance/review.
+- **Unit tests:** config/models/agents/IO helpers/inference guards/integrity/compliance/review/
+  reporting/evaluation.
 - **Integration tests:** pipeline ordering, local-model degradation, integrity gating,
-  guideline checklist attachment, accept/reject export.
+  guideline checklist attachment, accept/reject export, report/audit writing.
 - **Mocked local inference:** fake runtimes keep the suite fully offline.
-- **Regression fixtures:** synthetic manuscripts, guidelines, and expected suggestions/metrics.
-- **E2E:** synthetic DOCX round-trip, offline pipeline run, and source-preserving accepted export.
+- **Regression fixtures:** synthetic manuscripts, guidelines, benchmark cases, and expected
+  suggestions/metrics.
+- **E2E:** synthetic DOCX → review → accepted export → re-ingestion, plus report/audit and a
+  benchmark regression gate.
 
 ## Non-Goals (for now)
 - Cloud services, paid models, telemetry, or automatic paid fallbacks.

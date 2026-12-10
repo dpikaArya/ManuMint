@@ -23,7 +23,6 @@ class PrivacyConfig:
     """
 
     allow_network: bool = False
-    require_local_runtime: bool = True
 
     def __post_init__(self) -> None:
         if self.allow_network:

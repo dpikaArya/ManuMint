@@ -35,7 +35,8 @@ def main(argv: list[str] | None = None) -> int:
     print(f"ManuMint {__version__}")
     print(f"Editing mode: {config.editing_mode.value}")
     print("Privacy: local-only processing; no network access for manuscript content.")
-    print("Status: local editing, compliance, and review pipeline available (see README).")
+    print("Status: full local pipeline available (editing, integrity, compliance, review,")
+    print("        reporting, evaluation). See README for scripts and usage.")
     return 0
 
 

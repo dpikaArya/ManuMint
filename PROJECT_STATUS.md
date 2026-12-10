@@ -1,10 +1,10 @@
 # Project Status — ManuMint
 
-_Last updated: Day 8 complete._
+_Last updated: Day 10 complete; v0.1.0 release candidate._
 
 ## Current Phase
-**Days 7–8 — Journal Compliance + Author Review & Minimal-Intervention Validation: COMPLETE.**
-Day 9 has NOT been started (per instruction).
+**Days 9–10 — Reporting/Evaluation/Benchmarking + Integration/Validation/Release: COMPLETE.**
+The 10-day roadmap is complete for the deterministic local pipeline.
 
 ## Completed
 - **Day 1:** repository, packaging, architecture/roadmap/standards, config/privacy contracts,
@@ -29,27 +29,38 @@ Day 9 has NOT been started (per instruction).
 - **Day 8:** `manumint.review` — word-level diff, immutable per-suggestion accept/reject,
   minimal-intervention rewrite flags, source-preserving accepted-document construction, and
   `scripts/review.py` for interactive/non-interactive review and accepted-only DOCX export.
+- **Day 9:** `manumint.reporting` — local editing reports, decision/integrity/compliance
+  counts, word metrics, privacy-preserving redaction, and append-only JSONL `AuditLog`.
+  `manumint.evaluation` — synthetic 12-case dataset, deterministic benchmark runner, accuracy,
+  false-positive/negative, change-ratio, and integrity-preservation metrics.
+  `scripts/report.py`, `scripts/benchmark.py`, and `scripts/audit_history.py` added; `review.py`
+  can write reports and audit entries.
+- **Day 10:** end-to-end DOCX → review → export → re-ingest test, report/audit integration,
+  configuration cleanup, and release documentation for v0.1.0.
 
-## Test Status (Day 8)
-- `pytest`: **179 passed**.
+## Test Status (Day 10)
+- `pytest`: **198 passed**.
 - `ruff check src tests scripts`: **All checks passed.**
 - Mocked local runtimes keep automated tests fully offline.
 
 Per-file test counts: backup 4, cli 3, compare 3, compliance 23, config 7, docx_ingest 8,
-docx_roundtrip 10, guards 2, hardware 5, integrity 17, local_model 11, models 3, polishing 9,
-proofreading 28, review 14, runtime 17, session 9, validate 6.
+docx_roundtrip 10, e2e 1, evaluation 8, guards 2, hardware 5, integrity 17, local_model 11,
+models 3, polishing 9, proofreading 28, reporting 10, review 14, runtime 17, session 9,
+validate 6.
 
-## Manual Validation (Day 7–8)
-- Synthetic guideline with abstract limit, keywords, section list, spelling style, reference
-  style, total word limit, and an unknown requirement produced a traceable checklist.
-- The abstract check correctly failed when the limit was exceeded; compliance exit status was 1.
-- `scripts/review.py --accept-all` produced a reviewed DOCX with the accepted proofreading edit.
-- SHA-256 comparison confirmed the source manuscript was unchanged after review export.
-- Reviewed DOCX re-ingestion confirmed the accepted text was applied.
+## Manual Validation (Day 9–10)
+- `python scripts/benchmark.py --strict` reports 12/12 passing, 0 false positives, 0 false
+  negatives, and 12/12 integrity preservation.
+- `python scripts/report.py` writes a redacted JSON report; `--include-text` keeps text.
+- `python scripts/audit_history.py` reads JSONL history and rejects malformed records.
+- End-to-end test confirms an accepted edit reaches the exported DOCX while the source file
+  hash is unchanged and units/numbers survive.
 
 ## Pending (next phases)
-- Day 9: reporting/evaluation/benchmarking + audit history.
-- Day 10: integration/validation/release.
+- Optional external validation of checks against a broader anonymized corpus.
+- Optional local-model evaluation runs (dataset and metrics are in place).
+- Post-0.1.0 improvements: richer grammar coverage, full-document style modeling, and
+  paragraph-level formatting preservation when runs are mixed.
 
 ## Known Issues / Limitations
 - Deterministic proofreading/polishing are high-precision rule engines, not full grammar models;

@@ -1,90 +1,69 @@
-# Day 7 & Day 8 Completion Report — ManuMint
+# Day 9 & Day 10 Completion Report — ManuMint
 
-_Date: 2026-12-09_ · _Phases: Day 7 (Journal Compliance Agent) + Day 8 (Author Review &
-Minimal-Intervention Validation)_ · _Status: COMPLETE_
+_Date: 2026-12-10_ · _Phases: Day 9 (Reporting, Evaluation & Benchmarking) + Day 10
+(Integration, Validation & Release)_ · _Status: COMPLETE_
 
-## Part A — Day 7: Journal Compliance Agent
-
-### What Was Created
-- `src/manumint/compliance/models.py`
-  - `RequirementCategory` (`abstract`, `headings`, `keywords`, `spelling`, `references`,
-    `word_limit`, `unknown`).
-  - `CheckStatus` (`pass`, `fail`, `unverifiable`).
-  - `Requirement`, `ChecklistItem`, and `ComplianceReport` with `failures`, `unverifiable`,
-    `ok`, and `needs_attention` helpers.
-- `src/manumint/compliance/parser.py`
-  - Local guideline ingestion for `.txt`, `.md`, and `.docx`.
-  - Conservative statement extraction: only explicit requirement-like sentences become rows.
-  - Category-specific parsing for abstract limits/structure, headings, keyword counts,
-    spelling style, reference style, and word limits.
-  - Requirement-like statements outside recognized categories become `UNKNOWN`; purely
-    descriptive text is ignored. No rules are inferred from the journal name.
-- `src/manumint/compliance/checklist.py`
-  - `build_checklist(document, requirements)`, `format_report`, and report summaries.
-  - Checks abstract presence/word limit/structure, required headings, keyword presence/counts,
-    US/UK spelling variants, numbered vs author-year references, and total word count.
-  - Every row carries the supplied guideline source.
-- `src/manumint/agents/compliance.py`
-  - `ComplianceAgent.from_guideline_file`, `.from_text`, `.check`, and `.requirements`.
-  - `propose()` deliberately returns no suggestions: compliance is a read-only checklist.
-- `src/manumint/core/session.py`
-  - Optional `compliance_agent`; `EditingResult.compliance` carries the report.
-- `scripts/compliance_check.py`
-  - Prints the guideline checklist; exits `1` when checkable requirements fail.
-
-### Tests (Day 7)
-- `tests/test_compliance.py` (23): guideline parsing from text/Markdown/DOCX, category
-  extraction, unknown requirements, abstract limit/structure, keywords, headings, spelling,
-  reference style, word limit, report formatting, agent integration, and session attachment.
-- `tests/docx_builder.py`: `build_guideline_docx` fixture helper.
-
-### Day 7 Manual Validation
-Synthetic `guidelines.txt` contained abstract, keyword, heading, spelling, reference, word-limit,
-and blinded-review requirements. `scripts/compliance_check.py` reported:
-- `FAIL` abstract maximum (limit intentionally exceeded), with source line.
-- `PASS` keywords (3 present), headings, American spelling, author-year references, and total
-  word limit.
-- `UNVERIFIABLE` blinded review (recognized as requirement-like, not locally checkable).
-- Exit status `1` because at least one checkable requirement failed.
-
-Bug found and fixed during validation: the abstract limit regex originally required a
-multi-digit number, so a 5-word limit was missed; it now accepts 1–5 digits. Abstract body
-extraction also now stops before a `Keywords:` line.
-
----
-
-## Part B — Day 8: Author Review & Minimal-Intervention Validation
+## Part A — Day 9: Reporting, Evaluation & Benchmarking
 
 ### What Was Created
-- `src/manumint/review/models.py`
-  - `RewriteFlag` (`large_rewrite`, `content_added`, `content_removed`,
-    `sentence_structure_changed`).
-  - `RewriteAssessment`, `ReviewItem`, `ReviewSummary`, and `Decision`.
-- `src/manumint/review/validator.py`
-  - `assess_suggestion(original, proposed)` with word-change ratio and content/sentence flags.
-- `src/manumint/review/session.py`
-  - `ReviewError`; `ReviewSession` with immutable accept/reject decisions, `accept_all`,
-    `reject_all`, `render`, `render_all`, and `accepted_document`.
-  - Accepted edits are applied to a fresh `Document`; the source document is never mutated.
-  - `export_accepted` writes through the preservation-aware DOCX exporter.
-- `src/manumint/review/__init__.py`: public exports.
-- `scripts/review.py`
-  - Non-interactive or `--interactive` review; `--accept-all`, `--reject-all`, `--accept N`,
-    `--reject N`; optional `--guidelines`; accepted-only `--output` with `--overwrite` guard.
-  - Prints word-level diffs, rewrite flags, and decision counts.
+- `src/manumint/reporting/models.py`
+  - `REPORT_SCHEMA = "manumint-report/v1"`.
+  - `SuggestionRecord`, `DecisionCounts`, `IntegrityCounts`, `ComplianceCounts`,
+    `WordMetrics`, and `EditingReport` with JSON serialization and round-trip loading.
+  - Suggestion text is redacted by default; SHA-256 hashes and character lengths are always
+    recorded so a trail can be verified without storing manuscript prose.
+- `src/manumint/reporting/report.py`
+  - `build_editing_report`, `format_editing_report`, `document_word_count`,
+    `reason_categories`, and `sha256_text`.
+  - Combines review decisions, rewrite assessments, integrity outcomes, optional compliance
+    results, and before/after word metrics.
+- `src/manumint/reporting/audit.py`
+  - `AuditError` and `AuditLog`: append-only local JSONL history with schema validation.
+- `src/manumint/evaluation/models.py`
+  - `BenchmarkCase`, `CaseResult`, and `BenchmarkReport` with accuracy, false positives,
+    false negatives, mismatches, mean change ratio, and integrity-preservation metrics.
+- `src/manumint/evaluation/datasets.py`
+  - `load_cases`, `load_default_cases`, `parse_cases`, and `EvaluationError` with strict
+    validation (non-empty fields, unique ids, non-empty dataset).
+- `src/manumint/evaluation/data/evaluation_cases.json`
+  - 12 synthetic cases across proofreading and academic polishing, including unchanged correct
+    sentences and preserved numbers/units/citations.
+- `src/manumint/evaluation/benchmark.py`
+  - `run_benchmark` runs every case offline and deterministically; exact-match accuracy plus
+    integrity checks via `manumint.utils.validate`.
+- `scripts/report.py`, `scripts/benchmark.py`, `scripts/audit_history.py`.
+- `scripts/review.py` gained `--report`, `--audit`, `--report-text`, and `--audit-text`.
 
-### Tests (Day 8)
-- `tests/test_review.py` (14): diff rendering, accept/reject/all, 1-based CLI indices,
-  duplicate-block rejection, source immutability, rewrite flags, stale decisions, summary
-  counts, and DOCX export/re-ingestion.
+### Tests (Day 9)
+- `tests/test_reporting.py` (10): counts, redaction, opt-in text, JSON round-trip, formatting,
+  reason categories, compliance counts, audit append/read, missing file, and malformed/unknown
+  audit records.
+- `tests/test_evaluation.py` (8): default dataset shape, clean benchmark, false-positive and
+  false-negative detection, number-loss detection, JSON round-trip, dataset validation, and
+  missing-file handling.
 
-### Day 8 Manual Validation
-- `scripts/review.py` on the synthetic manuscript produced one proofreading suggestion:
-  `teh results shows...` -> `The results show...`.
-- Word diff and `minimal (22% word change)` assessment rendered correctly.
-- `--accept-all --output reviewed_check.docx` exported the accepted edit.
-- SHA-256 of `manuscript.docx` was identical before and after export (`source_unchanged=True`).
-- Re-ingesting `reviewed_check.docx` confirmed the accepted text was applied.
+## Part B — Day 10: Integration, Validation & Release
+
+### What Was Created
+- `tests/test_e2e.py` (1): DOCX ingestion → suggestion → accept-all → accepted-only export →
+  re-ingestion, plus report/audit generation and the benchmark; asserts the source DOCX hash is
+  unchanged and numbers/units survive.
+- Configuration cleanup:
+  - Removed the unused `PrivacyConfig.require_local_runtime`; `allow_network` remains the
+    enforced contract.
+  - Deduplicated repeated `kJ`/`kg` tokens in `manumint.utils.validate`.
+  - `requirements.txt` and `requirements-dev.txt` now defer to `pyproject.toml`.
+- `pyproject.toml` includes the evaluation dataset as package data.
+- Updated `README.md`, `docs/ARCHITECTURE.md`, `CHANGELOG.md`, and `PROJECT_STATUS.md`.
+
+### Day 9–10 Manual Validation
+- `python scripts/benchmark.py --strict`:
+  `12/12 passed`, `0` false positives, `0` false negatives, `12/12` integrity preserved.
+- `python scripts/report.py` writes a redacted JSON report; `--include-text` keeps suggestion
+  text; `--audit` appends a JSONL entry.
+- `python scripts/audit_history.py` renders stored entries and rejects invalid JSON/schema.
+- `scripts/review.py --accept-all --output ... --report ... --audit ...` writes the reviewed
+  DOCX, report, and audit entry in one pass.
 
 ---
 
@@ -92,31 +71,26 @@ extraction also now stops before a `Keywords:` line.
 Tooling: local venv, editable install, `pytest`, `ruff`.
 
 ```
-179 passed in ~3s
+198 passed in ~7s
 ruff check src tests scripts -> All checks passed.
 
 backup 4 · cli 3 · compare 3 · compliance 23 · config 7 · docx_ingest 8
-docx_roundtrip 10 · guards 2 · hardware 5 · integrity 17 · local_model 11
-models 3 · polishing 9 · proofreading 28 · review 14 · runtime 17 · session 9
-validate 6
+docx_roundtrip 10 · e2e 1 · evaluation 8 · guards 2 · hardware 5 · integrity 17
+local_model 11 · models 3 · polishing 9 · proofreading 28 · reporting 10
+review 14 · runtime 17 · session 9 · validate 6
 ```
 
 ## What Remains Incomplete
-Day 9–10 (by design): reporting/evaluation/benchmarking, audit history, and final
-integration/validation/release.
+The 10-day roadmap is complete. Remaining work is optional: broader grammar/style coverage,
+local-model benchmarking on user-installed models, and external validation on anonymized
+corpora.
 
 ## Estimated Free-Model Capacity Used
 - Usage quotas are not exposed by the CLI; 0 provider credentials configured.
-- Day 7/8 implementation used local commands, local Python libraries, and local tests only.
+- Day 9/10 implementation used local commands, local Python libraries, and local tests only.
 - No paid service, remote inference, or journal website access was used.
-- Repository fixtures are synthetic and non-confidential.
+- Repository fixtures and benchmark cases are synthetic and non-confidential.
 
-## Resume Instructions (Day 9)
-Paste this to continue:
-
-> Proceed with DAY 9 only. Implement reporting/evaluation/benchmarking and audit history for
-> the local-only ManuMint pipeline: summarize suggestions, decisions, integrity/compliance
-> findings, and measurable editing metrics; persist an audit trail without manuscript content
-> leaving the machine. Use synthetic fixtures. Do not invent journal requirements, do not use
-> remote/paid services, and do not start Day 10. Run tests and update CHANGELOG.md,
-> PROJECT_STATUS.md, and DAY_COMPLETION_REPORT.md.
+## Release
+- Version: `0.1.0` (see `pyproject.toml` and `docs/RELEASE_v0.1.0.md`).
+- Tag: `v0.1.0`.
