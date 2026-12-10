@@ -812,7 +812,7 @@ by ManuMint.
 
 ### 15.1 Recommended citation
 
-ManuMint Contributors. (2026). *ManuMint: Local, human-in-the-loop manuscript language
+Arya D (2026). *ManuMint: Local, human-in-the-loop manuscript language
 improvement* (Version 0.1.0) [Computer software].
 https://github.com/dpikaArya/ManuMint
 
@@ -820,7 +820,7 @@ https://github.com/dpikaArya/ManuMint
 
 ```bibtex
 @software{manumint2026,
-  author  = {ManuMint Contributors},
+  author  = {Arya D},
   title   = {ManuMint: Local, Human-in-the-Loop Manuscript Language Improvement},
   year    = {2026},
   version = {0.1.0},
@@ -834,7 +834,7 @@ https://github.com/dpikaArya/ManuMint
 Cite the version and repository commit used for your work. Replace `<commit-hash>` with the
 output of `git rev-parse HEAD` for the checkout you ran:
 
-> ManuMint Contributors. (2026). *ManuMint* (Version 0.1.0, commit `<commit-hash>`)
+> Arya D. (2026). *ManuMint* (Version 0.1.0, commit `<commit-hash>`)
 > [Computer software]. https://github.com/dpikaArya/ManuMint
 
 ### 15.4 DOI and archival release
