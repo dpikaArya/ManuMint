@@ -1,0 +1,11 @@
+[server]
+headless = true
+address = "localhost"
+port = 8501
+fileWatcherType = "none"
+
+[browser]
+gatherUsageStats = false
+
+[global]
+developmentMode = false

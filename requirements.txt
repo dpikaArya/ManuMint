@@ -1,0 +1,3 @@
+# Runtime dependencies are declared once in pyproject.toml.
+# This file is a thin wrapper so `pip install -r requirements.txt` works.
+-e .

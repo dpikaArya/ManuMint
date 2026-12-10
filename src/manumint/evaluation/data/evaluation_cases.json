@@ -1,0 +1,91 @@
+[
+  {
+    "id": "grammar-basic",
+    "mode": "proofreading",
+    "category": "grammar",
+    "text": "teh results shows a clear trend.",
+    "expected": "The results show a clear trend.",
+    "notes": "spelling, plural agreement, and paragraph capitalization"
+  },
+  {
+    "id": "article-unique",
+    "mode": "proofreading",
+    "category": "article",
+    "text": "This is an unique sample.",
+    "expected": "This is a unique sample."
+  },
+  {
+    "id": "preposition-depend",
+    "mode": "proofreading",
+    "category": "preposition",
+    "text": "The results depend of temperature.",
+    "expected": "The results depend on temperature."
+  },
+  {
+    "id": "tense-shown-units",
+    "mode": "proofreading",
+    "category": "tense",
+    "text": "We have showed 12.5 mg of sample.",
+    "expected": "We have shown 12.5 mg of sample.",
+    "notes": "the measured quantity and unit must be preserved"
+  },
+  {
+    "id": "repeated-word",
+    "mode": "proofreading",
+    "category": "mechanics",
+    "text": "The the sample was measured.",
+    "expected": "The sample was measured."
+  },
+  {
+    "id": "capitalization",
+    "mode": "proofreading",
+    "category": "mechanics",
+    "text": "soil carbon varied with depth.",
+    "expected": "Soil carbon varied with depth."
+  },
+  {
+    "id": "number-unit-preserved",
+    "mode": "proofreading",
+    "category": "integrity",
+    "text": "We analyzed 42 samples at 37 °C.",
+    "expected": "We analyzed 42 samples at 37 °C.",
+    "notes": "a correct sentence must be left unchanged"
+  },
+  {
+    "id": "citation-preserved",
+    "mode": "proofreading",
+    "category": "integrity",
+    "text": "As reported by Smith (2020), teh value increased.",
+    "expected": "As reported by Smith (2020), the value increased.",
+    "notes": "the author-year citation must be preserved"
+  },
+  {
+    "id": "polish-in-order-to",
+    "mode": "academic_polishing",
+    "category": "concision",
+    "text": "In order to test this, we utilized 42 samples.",
+    "expected": "To test this, we used 42 samples."
+  },
+  {
+    "id": "polish-prior-to",
+    "mode": "academic_polishing",
+    "category": "concision",
+    "text": "Prior to the experiment, samples were stored at 4 °C.",
+    "expected": "Before the experiment, samples were stored at 4 °C."
+  },
+  {
+    "id": "polish-due-to",
+    "mode": "academic_polishing",
+    "category": "concision",
+    "text": "The results were obtained due to the fact that the sensor failed.",
+    "expected": "The results were obtained because the sensor failed."
+  },
+  {
+    "id": "polish-unchanged",
+    "mode": "academic_polishing",
+    "category": "integrity",
+    "text": "Soil carbon increased with depth.",
+    "expected": "Soil carbon increased with depth.",
+    "notes": "a correct sentence must be left unchanged"
+  }
+]

@@ -1,0 +1,215 @@
+{
+  "accuracy": 1.0,
+  "all_preserved": true,
+  "failed": 0,
+  "false_negatives": 0,
+  "false_positives": 0,
+  "mean_change_ratio": 0.213,
+  "mismatches": 0,
+  "passed": 12,
+  "preservation_rate": 1.0,
+  "preserved": 12,
+  "results": [
+    {
+      "case_id": "grammar-basic",
+      "category": "grammar",
+      "change_ratio": 0.333,
+      "changed": true,
+      "expected": "The results show a clear trend.",
+      "false_negative": false,
+      "false_positive": false,
+      "integrity_preserved": true,
+      "mode": "proofreading",
+      "original": "teh results shows a clear trend.",
+      "output": "The results show a clear trend.",
+      "passed": true,
+      "reasons": [
+        "Spelling: 'teh' -> 'the'; Agreement: 'results shows' -> 'results show'; Capitalization: capitalized the first letter of the paragraph"
+      ]
+    },
+    {
+      "case_id": "article-unique",
+      "category": "article",
+      "change_ratio": 0.2,
+      "changed": true,
+      "expected": "This is a unique sample.",
+      "false_negative": false,
+      "false_positive": false,
+      "integrity_preserved": true,
+      "mode": "proofreading",
+      "original": "This is an unique sample.",
+      "output": "This is a unique sample.",
+      "passed": true,
+      "reasons": [
+        "Article: 'an unique' -> 'a unique'"
+      ]
+    },
+    {
+      "case_id": "preposition-depend",
+      "category": "preposition",
+      "change_ratio": 0.2,
+      "changed": true,
+      "expected": "The results depend on temperature.",
+      "false_negative": false,
+      "false_positive": false,
+      "integrity_preserved": true,
+      "mode": "proofreading",
+      "original": "The results depend of temperature.",
+      "output": "The results depend on temperature.",
+      "passed": true,
+      "reasons": [
+        "Preposition: 'depend of' -> 'depend on'"
+      ]
+    },
+    {
+      "case_id": "tense-shown-units",
+      "category": "tense",
+      "change_ratio": 0.125,
+      "changed": true,
+      "expected": "We have shown 12.5 mg of sample.",
+      "false_negative": false,
+      "false_positive": false,
+      "integrity_preserved": true,
+      "mode": "proofreading",
+      "original": "We have showed 12.5 mg of sample.",
+      "output": "We have shown 12.5 mg of sample.",
+      "passed": true,
+      "reasons": [
+        "Tense: 'have showed' -> 'have shown'"
+      ]
+    },
+    {
+      "case_id": "repeated-word",
+      "category": "mechanics",
+      "change_ratio": 0.2,
+      "changed": true,
+      "expected": "The sample was measured.",
+      "false_negative": false,
+      "false_positive": false,
+      "integrity_preserved": true,
+      "mode": "proofreading",
+      "original": "The the sample was measured.",
+      "output": "The sample was measured.",
+      "passed": true,
+      "reasons": [
+        "Repeated word: removed duplicate 'The'"
+      ]
+    },
+    {
+      "case_id": "capitalization",
+      "category": "mechanics",
+      "change_ratio": 0.0,
+      "changed": true,
+      "expected": "Soil carbon varied with depth.",
+      "false_negative": false,
+      "false_positive": false,
+      "integrity_preserved": true,
+      "mode": "proofreading",
+      "original": "soil carbon varied with depth.",
+      "output": "Soil carbon varied with depth.",
+      "passed": true,
+      "reasons": [
+        "Capitalization: capitalized the first letter of the paragraph"
+      ]
+    },
+    {
+      "case_id": "number-unit-preserved",
+      "category": "integrity",
+      "change_ratio": 0.0,
+      "changed": false,
+      "expected": "We analyzed 42 samples at 37 °C.",
+      "false_negative": false,
+      "false_positive": false,
+      "integrity_preserved": true,
+      "mode": "proofreading",
+      "original": "We analyzed 42 samples at 37 °C.",
+      "output": "We analyzed 42 samples at 37 °C.",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "case_id": "citation-preserved",
+      "category": "integrity",
+      "change_ratio": 0.125,
+      "changed": true,
+      "expected": "As reported by Smith (2020), the value increased.",
+      "false_negative": false,
+      "false_positive": false,
+      "integrity_preserved": true,
+      "mode": "proofreading",
+      "original": "As reported by Smith (2020), teh value increased.",
+      "output": "As reported by Smith (2020), the value increased.",
+      "passed": true,
+      "reasons": [
+        "Spelling: 'teh' -> 'the'"
+      ]
+    },
+    {
+      "case_id": "polish-in-order-to",
+      "category": "concision",
+      "change_ratio": 0.333,
+      "changed": true,
+      "expected": "To test this, we used 42 samples.",
+      "false_negative": false,
+      "false_positive": false,
+      "integrity_preserved": true,
+      "mode": "academic_polishing",
+      "original": "In order to test this, we utilized 42 samples.",
+      "output": "To test this, we used 42 samples.",
+      "passed": true,
+      "reasons": [
+        "Concision: 'In order to' -> 'To'; Word choice: 'utilized' -> 'used'"
+      ]
+    },
+    {
+      "case_id": "polish-prior-to",
+      "category": "concision",
+      "change_ratio": 0.2,
+      "changed": true,
+      "expected": "Before the experiment, samples were stored at 4 °C.",
+      "false_negative": false,
+      "false_positive": false,
+      "integrity_preserved": true,
+      "mode": "academic_polishing",
+      "original": "Prior to the experiment, samples were stored at 4 °C.",
+      "output": "Before the experiment, samples were stored at 4 °C.",
+      "passed": true,
+      "reasons": [
+        "Concision: 'Prior to' -> 'Before'"
+      ]
+    },
+    {
+      "case_id": "polish-due-to",
+      "category": "concision",
+      "change_ratio": 0.417,
+      "changed": true,
+      "expected": "The results were obtained because the sensor failed.",
+      "false_negative": false,
+      "false_positive": false,
+      "integrity_preserved": true,
+      "mode": "academic_polishing",
+      "original": "The results were obtained due to the fact that the sensor failed.",
+      "output": "The results were obtained because the sensor failed.",
+      "passed": true,
+      "reasons": [
+        "Concision: 'due to the fact that' -> 'because'"
+      ]
+    },
+    {
+      "case_id": "polish-unchanged",
+      "category": "integrity",
+      "change_ratio": 0.0,
+      "changed": false,
+      "expected": "Soil carbon increased with depth.",
+      "false_negative": false,
+      "false_positive": false,
+      "integrity_preserved": true,
+      "mode": "academic_polishing",
+      "original": "Soil carbon increased with depth.",
+      "output": "Soil carbon increased with depth.",
+      "passed": true,
+      "reasons": []
+    }
+  ],
+  "total": 12
+}

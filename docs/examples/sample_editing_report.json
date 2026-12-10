@@ -1,0 +1,52 @@
+{
+  "agents": [
+    "proofreading"
+  ],
+  "compliance": {
+    "failed": 0,
+    "passed": 2,
+    "unverifiable": 1
+  },
+  "counts": {
+    "accepted": 1,
+    "flagged": 0,
+    "pending": 0,
+    "rejected": 0,
+    "total": 1
+  },
+  "created_at": "2026-12-10T05:51:41.896069+00:00",
+  "document": "sample_manuscript.docx",
+  "integrity": {
+    "blocked_suggestions": 0,
+    "errors": 0,
+    "warnings": 1
+  },
+  "mode": "proofreading",
+  "notes": [],
+  "schema": "manumint-report/v1",
+  "suggestions": [
+    {
+      "added_words": 1,
+      "agent": "proofreading",
+      "block_index": 2,
+      "change_ratio": 0.04,
+      "decision": "accepted",
+      "flagged": false,
+      "kind": "grammar",
+      "original_chars": 131,
+      "original_sha256": "af270abc13530c270883a26e67bb5dea8332e03ea61128c2c3d17d481502d878",
+      "original_text": "",
+      "proposed_chars": 131,
+      "proposed_sha256": "af823d80ec7ce35381f077c839a0ea924f81664d54afd69df4d93e3a1e7132cf",
+      "proposed_text": "",
+      "reason": "Spelling: 'teh' -> 'the'; Capitalization: capitalized the first letter of the paragraph",
+      "removed_words": 1
+    }
+  ],
+  "words": {
+    "after": 54,
+    "before": 54,
+    "delta": 0,
+    "mean_change_ratio": 0.04
+  }
+}
