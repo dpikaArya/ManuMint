@@ -67,3 +67,15 @@ python scripts/audit_history.py .manumint/audit.jsonl --last 5
 ## Full roadmap
 All ten phases are complete. See `PROJECT_STATUS.md`, `CHANGELOG.md`, and
 `DAY_COMPLETION_REPORT.md` for details.
+
+## Post-release addendum: local web interface
+
+A local Streamlit interface now ships alongside the v0.1.0 pipeline:
+
+- Five sections: New Manuscript, Manuscript Editor, Journal Guidelines, Quality Assessment,
+  Reports & History.
+- Browser access at `http://localhost:8501` via `python scripts/run_ui.py`.
+- UI-agnostic service layer, localhost-only server, telemetry disabled.
+- App-managed workspace for uploads, guidelines, exports, reports, and history, with deletion
+  controls.
+- Verified with 214 passing tests, clean lint, and a local HTTP 200 smoke check.

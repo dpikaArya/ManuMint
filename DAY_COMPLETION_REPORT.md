@@ -94,3 +94,23 @@ corpora.
 ## Release
 - Version: `0.1.0` (see `pyproject.toml` and `docs/RELEASE_v0.1.0.md`).
 - Tag: `v0.1.0`.
+
+---
+
+## Addendum - Local Web Interface
+
+Status: COMPLETE.
+
+### Delivered
+- Five-section Streamlit interface: New Manuscript, Manuscript Editor, Journal Guidelines,
+  Quality Assessment, and Reports & History.
+- UI-agnostic service layer for private uploads, analysis, decisions, accepted-only export,
+  reports, history, guideline previews, benchmark, storage inspection, and deletion.
+- Local-only workspace under `data/runtime/ui_workspace/`; originals are never overwritten.
+- Localhost Streamlit configuration with usage statistics disabled.
+- `AppTest` smoke tests plus service tests; benchmark remains 12/12.
+
+### Verification
+- `pytest`: 214 passed.
+- `ruff check src tests scripts app.py`: all checks passed.
+- Local server smoke check: `http://localhost:8501` returned HTTP 200.

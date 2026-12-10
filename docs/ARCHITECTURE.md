@@ -5,6 +5,8 @@ A modular, local-only, free/open-source agentic pipeline that improves scientifi
 
 ## High-Level Flow
 ```
+Browser (localhost:8501) -> [Streamlit pages: 5 sections] -> [UI service]
+     -> local workspace (uploads, guidelines, outputs, history)
 DOCX -> [Ingestion & Preservation] -> Document Model (structured)
      -> [Session Orchestrator]
           -> Proofreading Agent
@@ -20,6 +22,16 @@ DOCX -> [Ingestion & Preservation] -> Document Model (structured)
 ```
 
 ## Layers
+0. **UI Layer (`manumint.ui`)**
+   - `streamlit_app`: five local screens (New Manuscript, Manuscript Editor, Journal Guidelines,
+     Quality Assessment, Reports & History); rendering and navigation only.
+   - `service`: UI-agnostic adapter for upload storage, analysis, decisions, accepted export,
+     reports, history, guideline previews, benchmark, and deletion. No Streamlit imports.
+   - `formatting`: escaped, presentation-safe diff/HTML helpers.
+   - The backend never imports the UI package; the UI owns no manuscript-processing logic.
+   - `app.py` launches the app; `.streamlit/config.toml` binds to localhost and disables usage
+     statistics.
+
 1. **IO Layer (`manumint.io`)**
    - DOCX ingestion, structured document model, backup, reconstruction/export.
    - Reads the body in order (paragraphs + tables); classifies headings, captions, and references.
@@ -97,6 +109,8 @@ DOCX -> [Ingestion & Preservation] -> Document Model (structured)
 | Review session | suggestions + decisions | accepted document + rewrite flags | mutate the source; apply rejected edits |
 | Reporting | session + result | serializable report + audit entry | store manuscript text by default; leak content |
 | Evaluation | synthetic cases | accuracy + preservation metrics | require network; use confidential data |
+| UI service | uploads + author actions | local files, review state, reports, history | process manuscripts; import Streamlit; overwrite originals |
+| Streamlit pages | service data + decisions | rendered screens and widgets | own manuscript logic; call external services |
 | Orchestrator | document + config | ordered suggestion set + reports | bypass integrity gate |
 
 ## Data Flow & Invariants
@@ -115,16 +129,26 @@ DOCX -> [Ingestion & Preservation] -> Document Model (structured)
   and schema-checked. Suggestion text is redacted unless the caller opts in.
 - **Invariant 9:** Benchmark cases are synthetic; metrics are computed locally and never call
   the network.
+- **Invariant 10:** The web UI stores uploads, guidelines, outputs, reports, and history only
+  under its app-managed workspace; deletion removes only those files and never original uploads.
+- **Invariant 11:** The Streamlit layer depends on `manumint.ui.service`, never the reverse;
+  import of `manumint.ui` does not import Streamlit. The server binds to localhost and usage
+  statistics are disabled.
 
 ## Offline & Privacy Design
+- The web interface is a local Streamlit server on `localhost`; usage statistics are disabled.
 - Local libraries and local model runtimes only (Ollama or llama.cpp-style commands).
 - Hardware assessment and model selection are local and never trigger a download.
 - Model downloads remain explicit, separate, user-initiated actions.
 - The runtime guard enforces loopback endpoints and rejects network helper executables.
+- Interface storage is transparent (`data/runtime/ui_workspace/`) and deletable from the app.
 
 ## Test Strategy
 - **Unit tests:** config/models/agents/IO helpers/inference guards/integrity/compliance/review/
-  reporting/evaluation.
+  reporting/evaluation/UI service.
+- **UI tests:** `streamlit.testing.v1.AppTest` starts the app, visits all five sections, checks
+  the privacy statement, and runs the benchmark; service tests cover upload, review, export,
+  history, guideline previews, deletion, and storage without importing Streamlit.
 - **Integration tests:** pipeline ordering, local-model degradation, integrity gating,
   guideline checklist attachment, accept/reject export, report/audit writing.
 - **Mocked local inference:** fake runtimes keep the suite fully offline.

@@ -4,6 +4,24 @@ All notable changes to ManuMint are documented here. Format loosely follows Keep
 
 ## [Unreleased]
 
+### Added — Local Streamlit UI
+- Five-section browser interface at `http://localhost:8501`: New Manuscript, Manuscript Editor,
+  Journal Guidelines, Quality Assessment, and Reports & History.
+- `manumint.ui.service`: UI-agnostic adapter for private upload storage, analysis, immutable
+  accept/reject decisions, accepted-only DOCX export, reports, history, guideline checklist
+  previews, benchmark execution, storage inspection, and deletion.
+- `manumint.ui.formatting`: HTML-escaped word-level diff highlighting and display helpers.
+- `manumint.ui.streamlit_app` plus root `app.py` and `scripts/run_ui.py`; `.streamlit/config.toml`
+  binds to localhost and disables usage statistics.
+- Local workspace under `data/runtime/ui_workspace/` with `uploads/`, `guidelines/`, `outputs/`,
+  `history/`; original uploads are never overwritten.
+- Journal compliance mode can attach guideline files and `SOURCE=TARGET` terminology pairs.
+- Reports & History can download JSON reports and reviewed DOCX files, delete one entry, or clear
+  all app-managed UI data.
+- Tests: `tests/test_ui_service.py` (12) and `tests/test_ui_app.py` (4) using
+  `streamlit.testing.v1.AppTest`; full suite now 214 passing.
+- Dependency: `streamlit>=1.40,<2` (Apache-2.0, local server).
+
 ### Added — Day 10 (Integration, Validation & Release)
 - End-to-end test covering DOCX ingestion, review decisions, accepted-only export,
   re-ingestion, report/audit generation, and the regression benchmark.

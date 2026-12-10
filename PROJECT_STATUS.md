@@ -1,10 +1,11 @@
 # Project Status — ManuMint
 
-_Last updated: Day 10 complete; v0.1.0 release candidate._
+_Last updated: local Streamlit UI phase complete; v0.1.0 pipeline released._
 
 ## Current Phase
-**Days 9–10 — Reporting/Evaluation/Benchmarking + Integration/Validation/Release: COMPLETE.**
-The 10-day roadmap is complete for the deterministic local pipeline.
+**Local web interface: COMPLETE.** The deterministic pipeline is released as `v0.1.0`, and the
+five-section Streamlit interface (New Manuscript, Manuscript Editor, Journal Guidelines,
+Quality Assessment, Reports & History) is implemented with a UI-agnostic service layer.
 
 ## Completed
 - **Day 1:** repository, packaging, architecture/roadmap/standards, config/privacy contracts,
@@ -37,16 +38,23 @@ The 10-day roadmap is complete for the deterministic local pipeline.
   can write reports and audit entries.
 - **Day 10:** end-to-end DOCX → review → export → re-ingest test, report/audit integration,
   configuration cleanup, and release documentation for v0.1.0.
+- **UI phase:** local five-section Streamlit app (`app.py`,
+  `src/manumint/ui/streamlit_app.py`), UI-agnostic service (`src/manumint/ui/service.py`),
+  escaped diff formatting, local workspace storage, journal checklist/terminology previews,
+  report/history downloads, individual and full local-data deletion, `.streamlit` localhost
+  config with telemetry disabled, and `streamlit.testing.v1.AppTest` coverage.
 
-## Test Status (Day 10)
-- `pytest`: **198 passed**.
-- `ruff check src tests scripts`: **All checks passed.**
+## Test Status (UI phase)
+- `pytest`: **214 passed**.
+- `ruff check src tests scripts app.py`: **All checks passed.**
 - Mocked local runtimes keep automated tests fully offline.
+- `AppTest` smoke tests start the app, visit all five sections, verify the privacy statement,
+  and run the local benchmark.
 
 Per-file test counts: backup 4, cli 3, compare 3, compliance 23, config 7, docx_ingest 8,
 docx_roundtrip 10, e2e 1, evaluation 8, guards 2, hardware 5, integrity 17, local_model 11,
-models 3, polishing 9, proofreading 28, reporting 10, review 14, runtime 17, session 9,
-validate 6.
+models 3, polishing 9, proofreading 28, reporting 10, review 14, runtime 17, session 9, ui_app 4,
+ui_service 12, validate 6.
 
 ## Manual Validation (Day 9–10)
 - `python scripts/benchmark.py --strict` reports 12/12 passing, 0 false positives, 0 false
@@ -55,6 +63,14 @@ validate 6.
 - `python scripts/audit_history.py` reads JSONL history and rejects malformed records.
 - End-to-end test confirms an accepted edit reaches the exported DOCX while the source file
   hash is unchanged and units/numbers survive.
+
+## Manual Validation (UI phase)
+- `python scripts/run_ui.py` serves the app at `http://localhost:8501`; a local HTTP request
+  returned `200` and the server was stopped afterwards.
+- The app exposes the five required sections and stores files only under
+  `data/runtime/ui_workspace/`.
+- Export writes a new DOCX and report; history lists both and can delete them.
+- The interface imports no manuscript engine directly and uses no external service.
 
 ## Pending (next phases)
 - Optional external validation of checks against a broader anonymized corpus.
@@ -81,11 +97,19 @@ validate 6.
   compliance checklist, not automatic terminology rewriting.
 - Review currently accepts one suggestion per block. The editing session already merges agents
   per block, so this matches the pipeline.
+- The web UI is a local Streamlit app; it is intended for a single local author at a time and is
+  not a multi-user server. It binds to localhost and disables usage statistics.
+- UI history stores reports and exports in `data/runtime/ui_workspace/`; deleting a history
+  entry removes its report and does not delete a DOCX outside the workspace.
 - Document-level integrity findings and guideline failures are displayed for review; suggestion
   safety blocks are enforced before suggestions reach the review list.
 
 ## Privacy / Cost Posture
 - Local-only design enforced by config contract, loopback endpoint guard, and guard tests.
+- The web UI runs on localhost; Streamlit usage statistics are disabled, and manuscript content
+  is not sent to any external service.
+- Uploads, guideline copies, exports, and reports live in the app-managed local workspace and
+  can be deleted from Reports & History.
 - No paid services, API keys, or remote inference in requirements or source.
 - No model downloads; the local model must already be installed by the user.
 - No manuscript or guideline content leaves the machine; Ollama traffic is loopback-only.

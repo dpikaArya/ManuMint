@@ -12,6 +12,7 @@ license = "Apache-2.0"
 authors = [{ name = "ManuMint Contributors" }]
 dependencies = [
   "python-docx>=1.1,<2",
+  "streamlit>=1.40,<2",
 ]
 
 [project.scripts]
