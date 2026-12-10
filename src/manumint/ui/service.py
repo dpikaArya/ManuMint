@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """UI-agnostic application service for the local ManuMint web interface.
 
 This module contains no Streamlit code. It adapts the manuscript pipeline,
@@ -276,15 +277,38 @@ def _resolve_mode(mode_label: str) -> EditingMode:
     return EditingMode.PROOFREADING
 
 
+def _apply_learning_to_suggestions(suggestions, root: Path | None = None):
+    """Apply local learned preferences: suppress rejected patterns, prefer learned replacements."""
+    try:
+        from manumint.learning.store import default_learning_store
+        store = default_learning_store(_root(root))
+    except Exception:
+        return tuple(suggestions)
+    out = []
+    for sug in suggestions:
+        if store.is_suppressed(reason=sug.reason, original=sug.original, proposed=sug.proposed):
+            continue
+        preferred = store.preferred_replacement(reason=sug.reason, original=sug.original)
+        if preferred and preferred != sug.original and preferred != sug.proposed:
+            try:
+                sug = replace(sug, proposed=preferred, reason=sug.reason + "; Learned preference")
+            except Exception:
+                pass
+        elif preferred == sug.original:
+            continue
+        out.append(sug)
+    return tuple(out)
+
+
 def analyze(
     manuscript: ManuscriptRecord,
     mode_label: str,
     root: Path | None = None,
     guideline: GuidelineRecord | None = None,
     terms: tuple[tuple[str, str], ...] = (),
+    use_learning: bool = True,
 ) -> AnalysisBundle:
     """Run the local pipeline and prepare an immutable review session."""
-    del root
     if mode_label not in MODE_LABELS:
         raise UIServiceError(f"Unknown editing mode: {mode_label}")
 
@@ -313,6 +337,10 @@ def analyze(
         journal_profile=profile,
         compliance_agent=agent,
     ).propose(source.document)
+    suggestions = result.suggestions
+    if use_learning:
+        suggestions = _apply_learning_to_suggestions(suggestions, root=root)
+        result = replace(result, suggestions=tuple(suggestions))
     review = ReviewSession(source.document, result.suggestions)
     return AnalysisBundle(
         manuscript=manuscript,
@@ -600,9 +628,45 @@ def clear_local_data(root: Path | None = None) -> int:
     return removed
 
 
-def run_local_benchmark() -> BenchmarkReport:
+def run_local_benchmark(root: Path | None = None, record: bool = True) -> BenchmarkReport:
     """Run the offline evaluation benchmark for the Quality Assessment screen."""
-    return run_benchmark()
+    report = run_benchmark()
+    if record:
+        try:
+            learning_store(root).record_benchmark(
+                report, version=learning_store(root).active_config_version()
+            )
+        except Exception:
+            pass
+    return report
+
+
+def validate_bundle(bundle: AnalysisBundle, root: Path | None = None):
+    """Run independent final validation on the accepted (corrected) document."""
+    from manumint.learning.validation import build_quality_gate_report, validate_document
+
+    corrected = bundle.review.accepted_document()
+    issues, sentences = validate_document(corrected)
+    summary = bundle.review.summary()
+    # formatting check: export dry-run not possible here; we rely on structural equality
+    formatting_ok = len(corrected.blocks) == len(bundle.document.blocks)
+    report = build_quality_gate_report(
+        issues=issues,
+        sentences=sentences,
+        applied=summary.accepted + summary.rejected + summary.pending,
+        accepted=summary.accepted,
+        rejected=summary.rejected,
+        formatting_ok=formatting_ok,
+        formatting_note=(
+            "Block structure preserved." if formatting_ok else "Block structure changed."
+        ),
+    )
+    # persist learning decisions for reviewed items (accepted/rejected)
+    try:
+        record_document_feedback(bundle, root=root)
+    except Exception:
+        pass
+    return report
 
 
 def guideline_rows(guideline: GuidelineRecord) -> tuple[GuidelineRow, ...]:
@@ -648,6 +712,38 @@ def compliance_counts(report: ComplianceReport) -> dict[str, int]:
     for item in report.items:
         counts[item.status.value] += 1
     return counts
+
+
+def record_document_feedback(bundle: AnalysisBundle, root: Path | None = None) -> int:
+    """Record accepted/rejected document suggestions into the local learning store.
+
+    Stores suggestion-level decisions only (no full manuscript).
+    """
+    from manumint.learning.store import default_learning_store
+
+    store = default_learning_store(_root(root))
+    count = 0
+    for item in bundle.review.items:
+        if item.pending:
+            continue
+        sug = item.suggestion
+        store.record_decision(
+            decision=item.decision,
+            kind=sug.kind.value,
+            reason=sug.reason,
+            original=sug.original,
+            proposed=sug.proposed,
+            final_text=sug.proposed if item.accepted else sug.original,
+            source="document",
+        )
+        count += 1
+    return count
+
+
+def learning_store(root: Path | None = None):
+    from manumint.learning.store import default_learning_store
+
+    return default_learning_store(_root(root))
 
 
 def _root(root: Path | None) -> Path:

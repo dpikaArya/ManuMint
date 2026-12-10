@@ -4,6 +4,20 @@ All notable changes to ManuMint are documented here. Format loosely follows Keep
 
 ## [Unreleased]
 
+### Added - Self-learning & continuous quality improvement (foundation upgrade)
+- Extended local SQLite learning store (`manumint.learning.store`) to schema v2 with tables for
+  author preferences, accepted/rejected/modified corrections, recurring error patterns,
+  terminology/journal preferences, learning history, model configuration history, and benchmark results.
+- Feedback capture now records suggestion-level decisions from Quick Text and Document Mode (no full
+  manuscript/passage storage; local only).
+- Learned preferences can suppress consistently rejected suggestions and apply learned replacements.
+- Added independent final validation/quality gate (`manumint.learning.validation`) that rechecks the
+  full corrected manuscript (grammar/structure/integrity signals) and reports PASS/REVIEW REQUIRED/FAIL.
+- Added **ManuMint Intelligence Centre** in Streamlit: profile, patterns, corrections, learning history,
+  benchmark results/recording, backup/export/reset controls, and feedback deletion.
+- Added tests for learning store and validation/quality gate; full regression suite passing.
+
+
 ### Added - Quick Text Mode & two-mode homepage
 - Redesigned homepage as the first screen with two equally prominent options: **Quick Text Mode**
   (paste text, instant grammar check) and **Document Mode** (full DOCX manuscript evaluation).

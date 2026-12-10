@@ -7,6 +7,7 @@ and ``manumint.ui.quicktext``. No manuscript text leaves this machine.
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -30,6 +31,7 @@ SECTIONS = (
     "Manuscript Editor",
     "Journal Guidelines",
     "Quality Assessment",
+    "Intelligence Centre",
     "Reports & History",
 )
 
@@ -95,6 +97,8 @@ def main() -> None:
         _guidelines()
     elif page == "Quality Assessment":
         _quality()
+    elif page == "Intelligence Centre":
+        _intelligence_centre()
     else:
         _history()
 
@@ -779,6 +783,10 @@ def _export_panel(bundle: service.AnalysisBundle, summary) -> None:
     ):
         try:
             path = service.export_reviewed(bundle)
+            try:
+                service.record_document_feedback(bundle)
+            except Exception:
+                pass
             entry = service.record_pass(bundle, output_path=path)
             st.session_state["export_path"] = str(path)
             st.session_state["last_entry_id"] = entry.entry_id
@@ -1012,6 +1020,60 @@ def _quality() -> None:
                 use_container_width=True,
                 hide_index=True,
             )
+
+        st.divider()
+        st.subheader("Final quality gate (independent validation)")
+        st.write(
+            "Rechecks the full corrected manuscript independently. Known unresolved grammar "
+            "errors prevent PASS."
+        )
+        if st.button("Run final quality validation", key="btn_final_quality"):
+            try:
+                with st.spinner("Running independent validation locally..."):
+                    st.session_state["quality_gate"] = service.validate_bundle(bundle)
+            except Exception as exc:
+                st.error(f"Could not run validation: {exc}")
+        gate = st.session_state.get("quality_gate")
+        if gate is not None:
+            m = st.columns(6)
+            m[0].metric("Sentences evaluated", gate.total_sentences_evaluated)
+            m[1].metric("Issues detected", gate.total_language_issues_detected)
+            m[2].metric("Corrections accepted", gate.total_corrections_accepted_by_user)
+            m[3].metric("Rejected", gate.total_suggestions_rejected)
+            m[4].metric("Unresolved", gate.remaining_unresolved_issues)
+            m[5].metric("Status", gate.status)
+            g = st.columns(5)
+            g[0].metric("Grammar", gate.grammar_validation)
+            g[1].metric("Structure", gate.sentence_structure_validation)
+            g[2].metric("Integrity", gate.scientific_integrity_validation)
+            g[3].metric("Formatting", gate.document_formatting_validation.split(" - ")[0])
+            g[4].metric("Voice", "Review")
+            st.caption(gate.author_voice_preservation)
+            st.caption(gate.document_formatting_validation)
+            if gate.status == "PASS":
+                st.success(
+                    "PASS: no known unresolved language errors detected by configured checks."
+                )
+            elif gate.status == "REVIEW REQUIRED":
+                st.warning(
+                    "REVIEW REQUIRED: ambiguous/warning issues need human review."
+                )
+            else:
+                st.error("FAIL: known unresolved language or integrity errors remain.")
+            if gate.issues:
+                st.dataframe(
+                    [
+                        {
+                            "Severity": i.severity,
+                            "Category": i.category,
+                            "Location": i.location,
+                            "Message": i.message,
+                        }
+                        for i in gate.issues[:100]
+                    ],
+                    use_container_width=True,
+                    hide_index=True,
+                )
     else:
         st.info("Analyze a manuscript to see its quality report.")
 
@@ -1051,6 +1113,132 @@ def _quality() -> None:
             ],
             use_container_width=True,
             hide_index=True,
+        )
+
+
+def _intelligence_centre() -> None:
+    st.header("ManuMint Intelligence Centre")
+    st.write(
+        "Local learning, author preferences, and quality benchmarks. Learning records stay on "
+        "this computer. Manuscript content is not sent anywhere."
+    )
+    store = service.learning_store()
+    stats = store.stats()
+    c = st.columns(5)
+    c[0].metric("Feedback records", stats.get("total", 0))
+    c[1].metric("Accepted", stats.get("accepted", 0))
+    c[2].metric("Rejected", stats.get("rejected", 0))
+    c[3].metric("Modified", stats.get("modified", 0))
+    c[4].metric("Active config", store.active_config_version())
+
+    tabs = st.tabs([
+        "Author Profile",
+        "Grammar Patterns",
+        "Corrections",
+        "Learning History",
+        "Benchmarks",
+        "Controls",
+    ])
+
+    with tabs[0]:
+        st.subheader("Author writing profile")
+        prefs = store.list_author_preferences(limit=200)
+        if prefs:
+            st.dataframe(prefs, use_container_width=True, hide_index=True)
+        else:
+            st.info(
+                "No learned preferences yet. Accept or reject suggestions in Quick Text "
+                "or Document Mode."
+            )
+        terms = store.list_terminology_preferences(limit=200)
+        st.markdown("**Terminology preferences**")
+        if terms:
+            st.dataframe(terms, use_container_width=True, hide_index=True)
+        else:
+            st.caption("No terminology preferences learned yet.")
+
+    with tabs[1]:
+        st.subheader("Learned grammar/error patterns")
+        patterns = store.list_recurring_patterns(limit=200)
+        if patterns:
+            st.dataframe(patterns, use_container_width=True, hide_index=True)
+            st.caption(
+                "Patterns become 'candidate' only after enough evidence; they are not "
+                "auto-promoted into code rules."
+            )
+        else:
+            st.info("No recurring patterns recorded yet.")
+
+    with tabs[2]:
+        st.subheader("Accepted / rejected / modified corrections")
+        rows = store.list_recent_feedback(limit=200)
+        if rows:
+            st.dataframe(rows, use_container_width=True, hide_index=True)
+            del_id = st.number_input(
+                "Delete feedback record ID", min_value=0, value=0, step=1
+            )
+            if (
+                st.button("Delete selected feedback record", key="ic_delete_feedback")
+                and del_id > 0
+            ):
+                ok = store.delete_feedback(int(del_id))
+                st.success("Deleted." if ok else "Record not found.")
+                st.rerun()
+        else:
+            st.info("No feedback recorded yet.")
+
+    with tabs[3]:
+        st.subheader("Learning history")
+        hist = store.list_learning_history(limit=200)
+        if hist:
+            st.dataframe(hist, use_container_width=True, hide_index=True)
+        else:
+            st.info("No learning history yet.")
+
+    with tabs[4]:
+        st.subheader("Benchmark performance")
+        st.write("Runs the local deterministic benchmark and records the result.")
+        if st.button("Run and record benchmark", key="ic_run_benchmark"):
+            with st.spinner("Running benchmark locally..."):
+                report = service.run_local_benchmark()
+            st.success(
+                f"Benchmark: {report.passed}/{report.total} passed, "
+                f"accuracy {round(report.accuracy * 100)}%."
+            )
+        results = store.list_benchmark_results(limit=50)
+        if results:
+            st.dataframe(results, use_container_width=True, hide_index=True)
+        else:
+            st.caption("No benchmark results recorded in learning DB yet.")
+
+    with tabs[5]:
+        st.subheader("Reset and backup controls")
+        st.warning(
+            "Reset removes local learned preferences/history. "
+            "This does not modify source code."
+        )
+        confirm = st.checkbox(
+            "I understand this will delete learned records.", key="ic_confirm_reset"
+        )
+        if st.button("Reset learning profile", key="ic_reset", disabled=not confirm):
+            store.reset_learning()
+            st.success("Learning profile reset.")
+            st.rerun()
+        if st.button("Backup learning database", key="ic_backup"):
+            from datetime import UTC, datetime
+
+            target = service.default_root() / "backups" / (
+                f"learning_backup_{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}.db"
+            )
+            store.backup_to(target)
+            st.success(f"Backup created: {target}")
+        export = store.export_profile()
+        st.download_button(
+            "Export learning profile (JSON)",
+            data=json.dumps(export, ensure_ascii=False, indent=2),
+            file_name="manumint_learning_profile.json",
+            mime="application/json",
+            key="ic_export_json",
         )
 
 
