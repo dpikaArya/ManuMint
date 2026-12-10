@@ -1,7 +1,8 @@
+# ruff: noqa: E402
 """Streamlit front end for ManuMint.
 
-Rendering only: every manuscript action goes through ``manumint.ui.service``.
-No manuscript text leaves this machine; the app makes no network calls.
+Rendering only: every manuscript action goes through ``manumint.ui.service``
+and ``manumint.ui.quicktext``. No manuscript text leaves this machine.
 """
 
 from __future__ import annotations
@@ -17,9 +18,14 @@ if str(_SRC) not in sys.path:
 
 from manumint.core.models import ReviewDecision  # noqa: E402
 from manumint.ui import formatting as fmt  # noqa: E402
-from manumint.ui import service  # noqa: E402
+from manumint.ui import (
+    quicktext,  # noqa: E402
+    service,  # noqa: E402
+)
 
 SECTIONS = (
+    "Home",
+    "Quick Text",
     "New Manuscript",
     "Manuscript Editor",
     "Journal Guidelines",
@@ -43,14 +49,21 @@ _CSS = """
 .mm-accepted { background:#d8f5df; color:#14532d; }
 .mm-rejected { background:#ffe3e3; color:#7a1b1b; }
 .mm-muted { color:#6b7280; font-size:0.85rem; }
+.mm-hero { padding: 0.5rem 0 0.25rem 0; }
+.mm-hero h1 { margin-bottom: 0.1rem; font-size: 2.1rem; }
+.mm-hero p { color:#52606d; font-size:1.05rem; margin-top:0; }
+.mm-card { border:1px solid #d7dde5; border-radius:14px; padding:1.25rem 1.25rem 1rem 1.25rem;
+           background: linear-gradient(180deg, #ffffff 0%, #f7fafc 100%);
+           min-height: 260px; box-shadow: 0 1px 2px rgba(16,24,40,0.04); }
+.mm-card h2 { margin:0.2rem 0 0.25rem 0; font-size:1.5rem; color:#102a43; }
+.mm-card .mm-sub { color:#0f766e; font-weight:600; margin-bottom:0.75rem; }
+.mm-card .mm-desc { color:#334e68; line-height:1.6; margin-bottom:1rem; min-height:72px; }
+.mm-icon { font-size:2rem; line-height:1; }
+.mm-pill { display:inline-block; background:#eef6f6; color:#0f766e; border-radius:999px;
+           padding:0.15rem 0.6rem; font-size:0.78rem; font-weight:600; margin-bottom:0.5rem; }
 </style>
 """
-
-_BADGE = {
-    "pending": "mm-pending",
-    "accepted": "mm-accepted",
-    "rejected": "mm-rejected",
-}
+_BADGE = {"pending": "mm-pending", "accepted": "mm-accepted", "rejected": "mm-rejected"}
 
 
 def main() -> None:
@@ -61,16 +74,20 @@ def main() -> None:
 
     with st.sidebar:
         st.title("ManuMint")
-        st.caption("Local manuscript language improvement")
+        st.caption("Local scientific writing & language intelligence")
         page = st.radio("Section", SECTIONS, key="nav")
         st.divider()
         st.caption(
-            "Manuscripts stay on this computer. No cloud or external API is used. "
-            "Original uploads are never modified."
+            "Manuscripts and pasted text stay on this computer. No cloud or external "
+            "AI service is used. Original uploads are never modified."
         )
 
     _show_flash()
-    if page == "New Manuscript":
+    if page == "Home":
+        _home()
+    elif page == "Quick Text":
+        _quick_text()
+    elif page == "New Manuscript":
         _new_manuscript()
     elif page == "Manuscript Editor":
         _editor()
@@ -83,8 +100,8 @@ def main() -> None:
 
     st.divider()
     st.caption(
-        "ManuMint keeps reviewable changes, reports, and local history only. "
-        "Nothing is sent anywhere."
+        "ManuMint works locally. Reviewable changes, reports, and local history stay on "
+        "this computer. Nothing is sent anywhere."
     )
 
 
@@ -95,6 +112,12 @@ def _init_state() -> None:
     st.session_state.setdefault("export_path", None)
     st.session_state.setdefault("last_entry_id", None)
     st.session_state.setdefault("benchmark", None)
+    # quick text state
+    st.session_state.setdefault("qt_text", "")
+    st.session_state.setdefault("qt_result", None)
+    st.session_state.setdefault("qt_validation", None)
+    st.session_state.setdefault("qt_learning_enabled", True)
+    st.session_state.setdefault("qt_mode", quicktext.MODE_PROOFREADING)
 
 
 def _apply_pending_nav() -> None:
@@ -130,6 +153,409 @@ def _bytes(path: Path) -> bytes | None:
         return path.read_bytes()
     except OSError:
         return None
+
+
+def _home() -> None:
+    st.markdown(
+        """
+        <div class="mm-hero">
+          <h1>MANUMINT — SCIENTIFIC WRITING &amp; LANGUAGE INTELLIGENCE</h1>
+          <p>Choose how you want to work. Both options run locally on this computer
+          — no cloud, no external AI.</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    col1, col2 = st.columns(2, gap="large")
+    with col1:
+        st.markdown(
+            """
+            <div class="mm-card">
+              <div class="mm-icon">✍️</div>
+              <span class="mm-pill">Everyday writing assistant</span>
+              <h2>QUICK TEXT MODE</h2>
+              <div class="mm-sub">Check grammar and improve text instantly.</div>
+              <div class="mm-desc">
+                Paste any text, sentence, paragraph, abstract or research section directly into
+                ManuMint for grammar checking and academic language improvement. Review suggestions,
+                accept or reject them, then copy or download the corrected text.
+              </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        if st.button(
+            "Open Quick Text Mode",
+            key="home_quick_text",
+            type="primary",
+            use_container_width=True,
+        ):
+            _goto("Quick Text")
+        st.caption("No upload needed. Best for paragraphs, abstracts, and quick checks.")
+
+    with col2:
+        st.markdown(
+            """
+            <div class="mm-card">
+              <div class="mm-icon">📄</div>
+              <span class="mm-pill">Full manuscript workflow</span>
+              <h2>DOCUMENT MODE</h2>
+              <div class="mm-sub">Complete scientific manuscript evaluation.</div>
+              <div class="mm-desc">
+                Upload an entire Word manuscript for comprehensive grammar correction, academic
+                polishing, scientific consistency checking and journal compliance evaluation.
+                Review every change before exporting a corrected DOCX.
+              </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        if st.button(
+            "Open Document Mode",
+            key="home_document",
+            type="primary",
+            use_container_width=True,
+        ):
+            _goto("New Manuscript")
+        st.caption("Upload a .docx. Best for full manuscripts and journal checks.")
+
+    st.divider()
+    st.subheader("What ManuMint protects")
+    c1, c2, c3 = st.columns(3)
+    c1.markdown(
+        "**Local & private**\n\nYour text and manuscripts stay on this computer. "
+        "No external AI service is called."
+    )
+    c2.markdown(
+        "**Reviewable changes**\n\nEvery suggestion is shown before it is applied. "
+        "You accept or reject it."
+    )
+    c3.markdown(
+        "**Scientific safety**\n\nNumbers, units, statistics, citations, and "
+        "terminology are preserved during checks."
+    )
+
+
+def _quick_text() -> None:
+    st.header("Quick Text Grammar Checker")
+    st.write(
+        "Paste text below and check it locally. No upload, no cloud, no external AI. "
+        "Review every suggestion before copying the corrected text."
+    )
+
+    top = st.columns([2, 1, 1])
+    with top[0]:
+        st.session_state["qt_mode"] = st.radio(
+            "Editing mode",
+            quicktext.MODE_LABELS,
+            horizontal=True,
+            key="qt_mode_radio",
+            index=quicktext.MODE_LABELS.index(
+                st.session_state.get("qt_mode", quicktext.MODE_PROOFREADING)
+            ),
+        )
+    with top[1]:
+        st.session_state["qt_learning_enabled"] = st.toggle(
+            "Learn from my decisions",
+            value=bool(st.session_state.get("qt_learning_enabled", True)),
+            key="qt_learning_toggle",
+            help=(
+                "Stores only suggestion decisions (not full passages) locally to "
+                "improve future suggestions."
+            ),
+        )
+    with top[2]:
+        if st.session_state.get("qt_learning_enabled", True):
+            st.caption("Learning: **enabled** (local only)")
+        else:
+            st.caption("Learning: **off**")
+
+    st.text_area(
+        "Text to check",
+        key="qt_text",
+        height=280,
+        placeholder=(
+            "Paste your text here...\n\n"
+            "Example: The experiments was conducted in order to analyzes the results. "
+            "We observed 25 samples (p < 0.05) at 37 °C."
+        ),
+    )
+    text = st.session_state.get("qt_text", "")
+    chars = len(text)
+    words = len([w for w in text.split() if w])
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("Words", words)
+    m2.metric("Characters", chars)
+    m3.metric("Mode", st.session_state.get("qt_mode", quicktext.MODE_PROOFREADING))
+    m4.metric("Limit", f"{quicktext.MAX_TEXT_CHARS:,}")
+
+    b1, b2, b3, b4 = st.columns(4)
+    if b1.button("Check Grammar", type="primary", key="qt_check"):
+        try:
+            with st.spinner("Checking locally. No text leaves this computer."):
+                result = quicktext.analyze_quick_text(
+                    text,
+                    st.session_state.get("qt_mode", quicktext.MODE_PROOFREADING),
+                    root=service.default_root(),
+                    guideline=st.session_state.get("guideline"),
+                    terms=st.session_state.get("terms", ()),
+                    learning_enabled=bool(st.session_state.get("qt_learning_enabled", True)),
+                )
+            st.session_state["qt_result"] = result
+            st.session_state["qt_validation"] = None
+            if result.suggestions:
+                _flash(
+                    "success",
+                    f"Found {len(result.suggestions)} suggestion(s). Review them below.",
+                )
+            else:
+                _flash("info", "No grammar issues detected by the current local checks.")
+            st.rerun()
+        except service.UIServiceError as exc:
+            st.error(str(exc))
+        except Exception as exc:
+            st.error(f"Could not check the text: {exc}")
+
+    if b2.button("Clear Text", key="qt_clear"):
+        st.session_state["qt_text"] = ""
+        st.session_state["qt_result"] = None
+        st.session_state["qt_validation"] = None
+        st.rerun()
+
+    if b3.button("Reset / Start New Text", key="qt_reset_all"):
+        st.session_state["qt_text"] = ""
+        st.session_state["qt_result"] = None
+        st.session_state["qt_validation"] = None
+        _flash("info", "Started a new quick text session.")
+        st.rerun()
+
+    result: quicktext.QuickTextResult | None = st.session_state.get("qt_result")
+    if result is not None:
+        if b4.button("Recheck corrected text", key="qt_recheck"):
+            try:
+                corrected = quicktext.compute_corrected_text(result)
+                with st.spinner("Rechecking corrected text locally..."):
+                    new_result = quicktext.analyze_quick_text(
+                        corrected,
+                        result.mode_label,
+                        root=service.default_root(),
+                        guideline=st.session_state.get("guideline"),
+                        terms=st.session_state.get("terms", ()),
+                        learning_enabled=result.learning_enabled,
+                    )
+                st.session_state["qt_result"] = new_result
+                st.session_state["qt_text"] = corrected
+                st.session_state["qt_validation"] = None
+                _flash("info", "Rechecked the corrected text.")
+                st.rerun()
+            except Exception as exc:
+                st.error(f"Could not recheck: {exc}")
+
+    if result is None:
+        st.info("Paste text and click **Check Grammar** to see suggestions.")
+        return
+
+    _quick_text_results(result)
+
+
+def _quick_text_results(result: quicktext.QuickTextResult) -> None:
+    summary = result.summary()
+    st.divider()
+    st.subheader("Review suggestions")
+    cols = st.columns(5)
+    cols[0].metric("Detected", summary["total"])
+    cols[1].metric("Accepted", summary["accepted"])
+    cols[2].metric("Rejected", summary["rejected"])
+    cols[3].metric("Pending", summary["pending"])
+    cols[4].metric("Learning", "On" if result.learning_enabled else "Off")
+
+    if result.notes:
+        for note in result.notes:
+            st.caption(f"Note: {note}")
+
+    a1, a2, a3, a4 = st.columns(4)
+    if a1.button("Accept all", key="qt_accept_all"):
+        st.session_state["qt_result"] = quicktext.accept_all(result)
+        st.session_state["qt_validation"] = None
+        st.rerun()
+    if a2.button("Reject all", key="qt_reject_all"):
+        st.session_state["qt_result"] = quicktext.reject_all(result)
+        st.session_state["qt_validation"] = None
+        st.rerun()
+    if a3.button("Reset decisions", key="qt_reset_decisions"):
+        st.session_state["qt_result"] = quicktext.reset_all(result)
+        st.session_state["qt_validation"] = None
+        st.rerun()
+    if a4.button(
+        "Save decisions to learning",
+        key="qt_save_learning",
+        disabled=not result.learning_enabled,
+    ):
+        try:
+            count = quicktext.record_feedback_for_result(
+                result, root=service.default_root(), source="quick_text"
+            )
+            _flash("success", f"Saved {count} decision(s) to local learning.")
+            st.rerun()
+        except Exception as exc:
+            st.error(f"Could not save learning feedback: {exc}")
+
+    # Original vs corrected
+    corrected = quicktext.compute_corrected_text(result)
+    left, right = st.columns(2)
+    with left:
+        st.markdown("**Original text**")
+        st.text_area(
+            "Original text",
+            value=result.original_text,
+            height=220,
+            key="qt_original_view",
+            disabled=True,
+            label_visibility="collapsed",
+        )
+    with right:
+        st.markdown("**Corrected text (accepted changes applied)**")
+        st.text_area(
+            "Corrected text",
+            value=corrected,
+            height=220,
+            key="qt_corrected_view",
+            disabled=True,
+            label_visibility="collapsed",
+        )
+
+    # Suggestions list
+    st.markdown("### Individual suggestions")
+    if not result.suggestions:
+        st.success("No suggestions to review.")
+    for sug in result.suggestions:
+        with st.container(border=True):
+            heading = st.columns([3, 1])
+            heading[0].markdown(
+                f"**Suggestion {sug.index + 1}** &nbsp;|&nbsp; {sug.category} "
+                f"&nbsp;|&nbsp; confidence: {sug.confidence}"
+            )
+            heading[1].markdown(
+                f'<span class="mm-badge {_BADGE[sug.decision]}">'
+                f"{fmt.status_badge(sug.decision)}</span>",
+                unsafe_allow_html=True,
+            )
+            st.caption(f"Why: {sug.reason}")
+            st.caption(f"Uncertainty: {sug.uncertainty}")
+            old_html, new_html = fmt.marked_sides(sug.original, sug.proposed)
+            c1, c2 = st.columns(2)
+            c1.markdown(
+                f'<div class="mm-panel"><h4>Original</h4>{old_html}</div>',
+                unsafe_allow_html=True,
+            )
+            c2.markdown(
+                f'<div class="mm-panel"><h4>Proposed</h4>{new_html}</div>',
+                unsafe_allow_html=True,
+            )
+            b = st.columns(3)
+            if b[0].button(
+                "Accept", key=f"qt_accept_{sug.index}", disabled=sug.decision == "accepted"
+            ):
+                st.session_state["qt_result"] = quicktext.apply_decision(
+                    result, sug.index, "accepted"
+                )
+                st.session_state["qt_validation"] = None
+                st.rerun()
+            if b[1].button(
+                "Reject", key=f"qt_reject_{sug.index}", disabled=sug.decision == "rejected"
+            ):
+                st.session_state["qt_result"] = quicktext.apply_decision(
+                    result, sug.index, "rejected"
+                )
+                st.session_state["qt_validation"] = None
+                st.rerun()
+            if b[2].button(
+                "Set pending",
+                key=f"qt_pending_{sug.index}",
+                disabled=sug.decision == "pending",
+            ):
+                st.session_state["qt_result"] = quicktext.apply_decision(
+                    result, sug.index, "pending"
+                )
+                st.session_state["qt_validation"] = None
+                st.rerun()
+
+    _quick_text_export_and_validate(result, corrected)
+
+
+def _quick_text_export_and_validate(result: quicktext.QuickTextResult, corrected: str) -> None:
+    st.divider()
+    st.subheader("Copy, export, and validate")
+    st.write(
+        "Copy or download the corrected text. Final validation independently rechecks "
+        "the corrected text."
+    )
+
+    c1, c2, c3 = st.columns(3)
+    with c1:
+        st.download_button(
+            "Download corrected text (.txt)",
+            data=quicktext.export_text_as_txt(corrected),
+            file_name="manumint_corrected_text.txt",
+            mime="text/plain; charset=utf-8",
+            key="qt_dl_txt",
+        )
+    with c2:
+        st.download_button(
+            "Download corrected text (.docx)",
+            data=quicktext.export_text_as_docx(corrected),
+            file_name="manumint_corrected_text.docx",
+            mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            key="qt_dl_docx",
+        )
+    with c3:
+        st.text_area(
+            "Copy corrected text",
+            value=corrected,
+            height=120,
+            key="qt_copy_box",
+            help="Select all and copy (Ctrl+C).",
+        )
+
+    if st.button("Run final validation", key="qt_validate", type="primary"):
+        # save feedback for decided items when learning enabled
+        if result.learning_enabled:
+            try:
+                quicktext.record_feedback_for_result(
+                    result, root=service.default_root(), source="quick_text"
+                )
+            except Exception:
+                pass
+        st.session_state["qt_validation"] = quicktext.make_validation_report(result)
+        st.rerun()
+
+    validation = st.session_state.get("qt_validation")
+    if validation is not None:
+        st.markdown("### Final validation")
+        m = st.columns(6)
+        m[0].metric("Sentences evaluated", validation.total_sentences)
+        m[1].metric("Issues detected", validation.grammar_issues_detected)
+        m[2].metric("Corrections accepted", validation.corrections_accepted)
+        m[3].metric("Remaining unresolved", validation.remaining_unresolved)
+        m[4].metric("Structure warnings", validation.sentence_structure_warnings)
+        m[5].metric("Status", validation.status)
+        if validation.status == "PASS":
+            st.success("PASS: no known unresolved grammar errors remain in the corrected text.")
+        elif validation.status == "REVIEW REQUIRED":
+            st.warning(
+                "REVIEW REQUIRED: no known unresolved grammar errors, but there are "
+                "warnings or pending items to review."
+            )
+        else:
+            st.error(
+                "FAIL: unresolved grammar issues remain. Review the suggestions and "
+                "run validation again."
+            )
+        if validation.unresolved_examples:
+            st.caption("Unresolved examples:")
+            for ex in validation.unresolved_examples:
+                st.write(f"- {ex}")
 
 
 def _new_manuscript() -> None:
@@ -651,7 +1077,9 @@ def _history() -> None:
         use_container_width=True,
         hide_index=True,
     )
-    st.caption(f"Total app-managed storage: {fmt.human_bytes(int(summary['total_bytes']))}")
+    st.caption(
+        f"Total app-managed storage: {fmt.human_bytes(int(summary['total_bytes']))}"
+    )
 
     try:
         entries = service.list_history()

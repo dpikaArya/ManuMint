@@ -3,9 +3,10 @@
 _Last updated: local Streamlit UI phase complete; v0.1.0 pipeline released._
 
 ## Current Phase
-**Local web interface: COMPLETE.** The deterministic pipeline is released as `v0.1.0`, and the
-five-section Streamlit interface (New Manuscript, Manuscript Editor, Journal Guidelines,
-Quality Assessment, Reports & History) is implemented with a UI-agnostic service layer.
+**Quick Text Mode + two-mode homepage: COMPLETE (on top of local web interface).** The
+deterministic pipeline is released as `v0.1.0`, and the Streamlit interface now opens on a
+homepage offering two equally prominent modes: Quick Text Mode (paste/check/copy) and Document
+Mode (full DOCX workflow). Document Mode remains fully functional.
 
 ## Completed
 - **Day 1:** repository, packaging, architecture/roadmap/standards, config/privacy contracts,
@@ -71,6 +72,10 @@ ui_service 12, validate 6.
   `data/runtime/ui_workspace/`.
 - Export writes a new DOCX and report; history lists both and can delete them.
 - The interface imports no manuscript engine directly and uses no external service.
+
+- **Quick Text milestone:** homepage two-mode entry, Quick Text editor/check/review/copy/export,
+  independent final validation, and local SQLite learning store (suggestion decisions only, no
+  full pasted passages stored). Long-text chunking and Unicode-preserving export added.
 
 ## Pending (next phases)
 - Optional external validation of checks against a broader anonymized corpus.

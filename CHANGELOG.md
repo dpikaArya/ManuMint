@@ -4,6 +4,28 @@ All notable changes to ManuMint are documented here. Format loosely follows Keep
 
 ## [Unreleased]
 
+### Added - Quick Text Mode & two-mode homepage
+- Redesigned homepage as the first screen with two equally prominent options: **Quick Text Mode**
+  (paste text, instant grammar check) and **Document Mode** (full DOCX manuscript evaluation).
+- New `Quick Text` section: large text editor, word/character count, Clear/Check Grammar/Reset
+  controls, editing-mode selector (Proofreading, Academic Polishing, Journal Compliance).
+- Quick Text grammar evaluation runs locally through the same `EditingSession` pipeline used by
+  Document Mode (proofreading, polishing, journal terminology, integrity checks).
+- Per-suggestion review in Quick Text: original/proposed diff, reason, category, confidence and
+  uncertainty, accept/reject/pending decisions, accept/reject/reset all.
+- Copy/export corrected text as `.txt` or `.docx` with preserved paragraph breaks and Unicode.
+- Final validation independently rechecks corrected text and reports sentences evaluated, issues
+  detected, corrections accepted, remaining unresolved issues, sentence-structure warnings, and
+  status (PASS / REVIEW REQUIRED / FAIL). PASS is not issued when unresolved grammar errors remain.
+- Local learning integration (`manumint.learning.store`): SQLite feedback DB stores suggestion
+  decisions (accepted/rejected/modified) only - not full pasted passages. Future checks can
+  suppress consistently rejected suggestions and apply learned preferred replacements.
+- Quick Text supports long scientific passages via configurable limits and safe chunking.
+- Tests added for quick text analysis, paragraphs, long passages, abbreviations/citations/numbers,
+  Unicode, accept/reject/reset, learning suppression, export, final validation, and no-network guard.
+- UI smoke tests updated for Home first-screen two-mode navigation and Quick Text flow.
+
+
 ### Added — Local Streamlit UI
 - Five-section browser interface at `http://localhost:8501`: New Manuscript, Manuscript Editor,
   Journal Guidelines, Quality Assessment, and Reports & History.

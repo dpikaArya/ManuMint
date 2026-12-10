@@ -56,10 +56,17 @@ This README follows the **AI System Documentation and Reproducibility Standard (
 
 ### What the application looks like
 
-The app has five main sections:
+When ManuMint opens, the first screen shows two equally prominent choices:
+
+- **QUICK TEXT MODE** — paste text and check grammar instantly (no upload needed).
+- **DOCUMENT MODE** — upload and evaluate a complete DOCX manuscript.
+
+The app sections are:
 
 | Section | Purpose |
 |---|---|
+| **Home** | First screen with Quick Text Mode and Document Mode choices. |
+| **Quick Text** | Paste text, check grammar locally, review suggestions, copy/download corrected text. |
 | **New Manuscript** | Upload a DOCX, choose an editing mode, and run the local analysis. |
 | **Manuscript Editor** | Compare original and corrected text side by side, review each highlighted change, accept or reject it, and export. |
 | **Journal Guidelines** | Upload journal guidelines and optional `SOURCE=TARGET` terminology pairs. |
