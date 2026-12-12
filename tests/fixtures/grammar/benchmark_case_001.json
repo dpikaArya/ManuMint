@@ -1,0 +1,189 @@
+{
+  "id": "benchmark_case_001",
+  "name": "Old library passage (14 documented errors)",
+  "source": "Project owner-supplied benchmark passage for ManuMint advanced grammar intelligence.",
+  "text": "Walking into the old library, the creaking floorboards was the first thing Sarah noticed. She had came here looking for a rare book, but the librarian told her that it was laying on a shelf in the restricted section. Sarah asked if her and her colleague could access it, but she was told only staff members was allowed back there. Feeling frustrated, Sarah decided to wait, irregardless of how long it would take. Her and Marcus, a graduate student who had also been searching for the same text, sat down at a nearby table. Neither of them were willing to give up, even though the library's closing time was approaching fast. Marcus mentioned that he had wrote to the library director last week, and he was still waiting for a response. \"Its probably going to take a while,\" Sarah said, \"but I think its worth it.\" The director, who's office was on the third floor, finally came down after a hour. He told them that the book their looking for had been moved to the archives. Every one of the students in the reading room turned to look at them as they was escorted downstairs. There was less books in the archive than they expected, but the one they needed was sitting right their on a dusty shelf. Marcus picked it up carefully, laying it flat on the table so they could both examine it. Neither Marcus nor Sarah were prepared for what was written inside, which was even more mysterious then they could have ever imagined.",
+  "expected_errors": [
+    {
+      "id": "E01",
+      "category": "dangling_modifier",
+      "sentence_index": 0,
+      "problematic": "Walking into the old library, the creaking floorboards was the first thing Sarah noticed.",
+      "correction": "Walking into the old library, Sarah noticed the creaking floorboards first.",
+      "explanation": "Introductory modifier describes Sarah, not the floorboards.",
+      "span": "Walking into the old library, the creaking floorboards was the first thing Sarah noticed."
+    },
+    {
+      "id": "E02",
+      "category": "subject_verb_agreement",
+      "sentence_index": 0,
+      "problematic": "floorboards was",
+      "correction": "floorboards were",
+      "explanation": "Plural subject takes plural verb.",
+      "span": "was"
+    },
+    {
+      "id": "E03",
+      "category": "verb_form",
+      "sentence_index": 1,
+      "problematic": "had came",
+      "correction": "had come",
+      "explanation": "Past perfect requires past participle.",
+      "span": "had came"
+    },
+    {
+      "id": "E04",
+      "category": "lay_lie_confusion",
+      "sentence_index": 1,
+      "problematic": "was laying on a shelf",
+      "correction": "was lying on a shelf",
+      "explanation": "Lie means recline; lay takes an object.",
+      "span": "was laying"
+    },
+    {
+      "id": "E05",
+      "category": "pronoun_case",
+      "sentence_index": 2,
+      "problematic": "if her and her colleague",
+      "correction": "if she and her colleague",
+      "explanation": "Subject pronoun required.",
+      "span": "her and her colleague"
+    },
+    {
+      "id": "E06",
+      "category": "subject_verb_agreement",
+      "sentence_index": 2,
+      "problematic": "staff members was allowed",
+      "correction": "staff members were allowed",
+      "explanation": "Plural subject takes plural verb.",
+      "span": "was"
+    },
+    {
+      "id": "E07",
+      "category": "nonstandard_word",
+      "sentence_index": 3,
+      "problematic": "irregardless",
+      "correction": "regardless",
+      "explanation": "Nonstandard; use regardless.",
+      "span": "irregardless"
+    },
+    {
+      "id": "E08",
+      "category": "pronoun_case",
+      "sentence_index": 4,
+      "problematic": "Her and Marcus",
+      "correction": "She and Marcus",
+      "explanation": "Subject pronoun required.",
+      "span": "Her and Marcus"
+    },
+    {
+      "id": "E09",
+      "category": "pronoun_verb_agreement",
+      "sentence_index": 5,
+      "problematic": "Neither of them were",
+      "correction": "Neither of them was",
+      "explanation": "Neither is singular in formal usage.",
+      "span": "Neither of them were"
+    },
+    {
+      "id": "E10",
+      "category": "verb_form",
+      "sentence_index": 6,
+      "problematic": "had wrote",
+      "correction": "had written",
+      "explanation": "Past perfect requires past participle.",
+      "span": "had wrote"
+    },
+    {
+      "id": "E11",
+      "category": "its_its_confusion",
+      "sentence_index": 7,
+      "problematic": "Its probably",
+      "correction": "It's probably",
+      "explanation": "It's means it is.",
+      "span": "Its"
+    },
+    {
+      "id": "E12",
+      "category": "its_its_confusion",
+      "sentence_index": 7,
+      "problematic": "its worth",
+      "correction": "it's worth",
+      "explanation": "It's means it is.",
+      "span": "its"
+    },
+    {
+      "id": "E13",
+      "category": "whos_whose_confusion",
+      "sentence_index": 8,
+      "problematic": "who's office",
+      "correction": "whose office",
+      "explanation": "Whose is possessive.",
+      "span": "who's"
+    },
+    {
+      "id": "E14",
+      "category": "article_error",
+      "sentence_index": 8,
+      "problematic": "a hour",
+      "correction": "an hour",
+      "explanation": "Hour begins with a vowel sound.",
+      "span": "a hour"
+    },
+    {
+      "id": "E15",
+      "category": "their_there_confusion",
+      "sentence_index": 9,
+      "problematic": "their looking",
+      "correction": "they're looking",
+      "explanation": "They're means they are.",
+      "span": "their"
+    },
+    {
+      "id": "E16",
+      "category": "subject_verb_agreement",
+      "sentence_index": 10,
+      "problematic": "they was escorted",
+      "correction": "they were escorted",
+      "explanation": "Plural pronoun takes plural verb.",
+      "span": "was"
+    },
+    {
+      "id": "E17",
+      "category": "countable_quantity",
+      "sentence_index": 11,
+      "problematic": "less books",
+      "correction": "fewer books",
+      "explanation": "Use fewer for countable nouns.",
+      "span": "less"
+    },
+    {
+      "id": "E18",
+      "category": "subject_verb_agreement",
+      "sentence_index": 11,
+      "problematic": "There was less books",
+      "correction": "There were fewer books",
+      "explanation": "Plural subject takes plural verb.",
+      "span": "There was"
+    },
+    {
+      "id": "E19",
+      "category": "their_there_confusion",
+      "sentence_index": 11,
+      "problematic": "right their",
+      "correction": "right there",
+      "explanation": "There refers to a place.",
+      "span": "their"
+    },
+    {
+      "id": "E20",
+      "category": "than_then_confusion",
+      "sentence_index": 13,
+      "problematic": "more mysterious then",
+      "correction": "more mysterious than",
+      "explanation": "Than is used for comparisons.",
+      "span": "then"
+    }
+  ],
+  "notes": "Covers the 14 requested categories (some appear more than once) = 20 annotated errors. Transitive 'laying it flat on the table' is correct and must NOT be flagged."
+}
