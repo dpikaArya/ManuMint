@@ -122,3 +122,5 @@ ui_service 12, validate 6.
 
 ## How to Resume
 See the "Resume Instructions" section in `DAY_COMPLETION_REPORT.md`.
+
+- Advanced grammar intelligence (generic, rule-based/context-aware) integrated into ProofreadingAgent; benchmark Case 001 fixture+evaluator added (`scripts/grammar_benchmark.py`). Latest: TP=20 FP=0 FN=0 Precision/Recall/F1=1.000 on Case 001; unseen-sentence and false-positive guards added. Local-only, no paid/cloud APIs.

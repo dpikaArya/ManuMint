@@ -871,3 +871,12 @@ optional local model should be cited according to the model's own documentation.
 
 **Privacy reminder:** ManuMint is designed for local use. Do not expose the Streamlit server to
 a public network, and do not upload manuscripts you are not authorised to process.
+
+
+## Advanced Grammar Benchmark (Case 001)
+
+- Fixture (reference data only): `tests/fixtures/grammar/benchmark_case_001.json` (20 annotated errors covering 14 categories: dangling modifier, subject-verb agreement, pronoun case, their/there confusion, comma splice/however, neither+singular verb, should/could/would of, plural agreement, pronoun case after preposition, every one+singular, its/it's, who's/whose, lay/lie, than/then).
+- Run: `python scripts/grammar_benchmark.py` (or `python scripts/grammar_benchmark.py --case tests/fixtures/grammar/benchmark_case_001.json --json`).
+- Latest measured result (generic engine, no hardcoded passage): TP=20, FP=0, FN=0, Precision=1.000, Recall=1.000, F1=1.000 (per-category recall 1.0). Missed errors: none on this case.
+- The engine is rule-based/context-aware and runs locally (no paid/cloud APIs, no manuscript content sent externally). It also flags uncertain structural issues (e.g., dangling modifier) for review and avoids flagging correct forms (e.g., transitive “laying it flat…”).
+- Limitation: rule-based coverage is not perfect grammar correction; ambiguous/style cases may be left for human review.

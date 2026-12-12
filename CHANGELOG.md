@@ -4,6 +4,15 @@ All notable changes to ManuMint are documented here. Format loosely follows Keep
 
 ## [Unreleased]
 
+### Added
+- Generic rule-based, context-aware grammar intelligence in `src/manumint/agents/proofreading.py` (agreement, pronoun case, verb form, confusables incl. its/it's/who's/whose/their-there/than-then, lay/lie, neither/everyone agreement, fewer/less, comma-splice/however, dangling-modifier warning) with structured `analyze_findings()` / `review_text()` APIs.
+- Permanent grammar benchmark Case 001 (`tests/fixtures/grammar/benchmark_case_001.json`, 20 annotated errors across the 14 requested categories) and evaluator (`src/manumint/evaluation/grammar_benchmark.py`, `scripts/grammar_benchmark.py`) reporting TP/FP/FN/precision/recall/F1.
+- Grammar benchmark/generalisation tests (`tests/test_grammar_benchmark.py`).
+
+### Notes
+- Benchmark fixture is reference data only; the engine detects errors generically (no hardcoded passage matches). Local-only processing; no paid/cloud APIs.
+
+
 ### Added - Self-learning & continuous quality improvement (foundation upgrade)
 - Extended local SQLite learning store (`manumint.learning.store`) to schema v2 with tables for
   author preferences, accepted/rejected/modified corrections, recurring error patterns,
